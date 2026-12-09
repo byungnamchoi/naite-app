@@ -1006,6 +1006,16 @@ export const ko = {
     viewOnWeb: '웹에서 보기',
   },
 
+  /** The web demo (EXPO_PUBLIC_NAITE_DEMO=1, scripts/build-demo.mjs): the notice and the page's share text. */
+  demo: {
+    label: '체험판 안내',
+    title: '체험판이에요',
+    body: '기록은 이 브라우저에만 저장되고, 여기서는 암호화되지 않아요. 브라우저의 사이트 데이터를 지우면 기록도 함께 지워져요.',
+    close: '체험판 안내 닫기',
+    pageTitle: '나이테',
+    description: '수입, 지출, 적립식 투자를 기록하고 앞으로의 자산을 미리 보는 개인 자산 관리 앱, 나이테를 브라우저에서 써 보세요.',
+  },
+
   licenses: {
     title: '오픈소스 라이선스',
     summary: (n: number, date: string) =>

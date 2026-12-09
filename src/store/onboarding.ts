@@ -5,6 +5,7 @@ import type { GuideEvent, GuideStep } from '@/domain/onboarding';
 import { guideTransition, parseGuideStep } from '@/domain/onboarding';
 import { guideStorage } from '@/services/storage';
 
+import { today } from './derived';
 import { useLedger } from './ledger';
 
 type GuideState = {
@@ -36,6 +37,12 @@ export const useGuide = create<GuideState>()(
     },
   ),
 );
+
+/** "샘플 데이터로 둘러보기": twelve months of examples replace the ledger, and the guide ends. */
+export function startSample() {
+  useLedger.getState().loadSample(today());
+  useGuide.getState().send('sample');
+}
 
 /** Records exist: entries, plans or instruments. Opening cash alone is not a record. */
 export const ledgerHasData = (s: { entries: readonly unknown[]; plans: readonly unknown[]; instruments: object }) =>

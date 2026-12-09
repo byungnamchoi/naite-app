@@ -62,6 +62,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "site": "node scripts/build-site.mjs",
+    "demo": "node scripts/build-demo.mjs",
     "check:release": "node scripts/check-release.mjs",
     "eas-build-post-install": "node scripts/check-release.mjs"
   },

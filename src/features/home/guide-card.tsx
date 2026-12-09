@@ -10,9 +10,8 @@ import type { NumberedStep } from '@/domain/onboarding';
 import { GUIDE_STEPS, isNumberedStep, stepNumber } from '@/domain/onboarding';
 import { LIMITS, parseNumberInput } from '@/domain/validate';
 import { numberText } from '@/lib/number-field';
-import { today } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
-import { useGuide } from '@/store/onboarding';
+import { startSample, useGuide } from '@/store/onboarding';
 import { ko } from '@/strings/ko';
 import { Button } from '@/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/ui/card';
@@ -74,7 +73,6 @@ export function GuideCard() {
   const send = useGuide((s) => s.send);
   const instrumentCount = useLedger((s) => Object.keys(s.instruments).length);
   const planCount = useLedger((s) => s.plans.length);
-  const loadSample = useLedger((s) => s.loadSample);
   const headingRef = useRef<ComponentRef<typeof RNText>>(null);
   const first = useRef(true);
 
@@ -91,11 +89,6 @@ export function GuideCard() {
     }
     focusHeading(headingRef.current);
   }, [step]);
-
-  const sample = () => {
-    loadSample(today());
-    send('sample');
-  };
 
   const numbered = isNumberedStep(step);
   const copy: Record<NumberedStep, { title: string; body: string }> = {
@@ -143,7 +136,7 @@ export function GuideCard() {
         )}
       </CardContent>
       <CardFooter style={styles.footer}>
-        <Button label={ko.guide.sample} variant="outline" onPress={sample} />
+        <Button label={ko.guide.sample} variant="outline" onPress={startSample} />
         <Text size="xs" tone="muted-foreground" {...KEEP_WORDS}>
           {ko.guide.sampleHint}
         </Text>

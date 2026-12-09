@@ -1,6 +1,6 @@
 # 나이테 (naite)
 
-월급과 지출, 매달 하는 적립식 투자를 기록하면 지금의 현금 흐름과 투자 흐름, 현재가 기준 자산, 그리고 연도별 예상 자산을 보여 주는 개인 자산 관리 앱입니다. iPhone과 Android 대상이며 Expo로 만들었습니다. 웹 빌드는 미리보기와 접근성 검사에 씁니다.
+월급과 지출, 매달 하는 적립식 투자를 기록하면 지금의 현금 흐름과 투자 흐름, 현재가 기준 자산, 그리고 연도별 예상 자산을 보여 주는 개인 자산 관리 앱입니다. iPhone과 Android 대상이며 Expo로 만들었습니다. 웹 빌드는 미리보기와 접근성 검사, 그리고 브라우저에서 써 보는 체험판(아래 "웹 체험판")에 씁니다.
 
 - 홈: 순자산(현금 + 평가 금액), 이번 달 기록할 정기 항목, 이번 달 현금 흐름, 환율(달러 1, 엔 100, 유로 1의 원화 참고 환율과 기준일, 새로고침), 최근 6개월 막대 그래프(표로 보기 지원), 국내/해외 자산 배분
 - 기록: 수입, 지출, 매수/매도를 월과 날짜로 묶어 보여 주는 목록과 달력. 검색, 필터(종류, 기간, 분류, 태그), 달마다 접고 펴기(간략히/자세히)
@@ -24,6 +24,7 @@ npm run lint       # expo lint: eslint-config-expo, react-native-a11y, 레이어
 npm test           # vitest: 도메인, 파서, 폼 경계, 토큰 대비
 npm run format     # prettier
 npm run site       # site/에 웹 안내 페이지 다시 만들기
+npm run demo       # dist-demo/에 웹 체험판 만들기 (/naite/app/ 아래에 올릴 파일)
 npm run check:release  # 지금 설정(EXPO_PUBLIC_NAITE_*)이 스토어 빌드에 쓸 수 있는지 확인
 ```
 
@@ -37,15 +38,16 @@ Xcode 27에는 Simulator.app이 없어서 `npm run ios`가 Expo Go 설치와 번
 
 어디서 가격을 얻는지는 빌드할 때 환경 변수로 정합니다(`src/config/data-sources.ts`). 아무것도 주지 않은 기본값이 스토어에 내는 빌드입니다. 사용자가 종목 가격을 넣고, 종목은 기기 안 목록에서 찾고, 참고 환율만 Frankfurter(`api.frankfurter.dev`)에서 받습니다. 그 요청은 설정의 "환율 자동으로 받기"(처음에는 켜짐)가 켜져 있을 때만 나가고, 끄면 어떤 요청도 기기 밖으로 나가지 않습니다. `EXPO_PUBLIC_NAITE_FX=manual`로 빌드하면 환율 요청 자체가 없는 빌드가 됩니다.
 
-| 변수                              | 기본값        | 값                                                                      |
-| --------------------------------- | ------------- | ----------------------------------------------------------------------- |
-| `EXPO_PUBLIC_NAITE_QUOTES`        | `manual`      | `manual`, `yahoo-unofficial`                                            |
-| `EXPO_PUBLIC_NAITE_FX`            | `frankfurter` | `frankfurter`, `manual`                                                 |
-| `EXPO_PUBLIC_NAITE_SEARCH`        | `off`         | `off`, `yahoo-unofficial`                                               |
-| `EXPO_PUBLIC_NAITE_KRX_LISTING`   | `on`          | `on`, `off`(`off`면 국내 종목 목록이 번들에서 빠짐)                     |
-| `EXPO_PUBLIC_NAITE_RELEASE`       | `personal`    | `store`, `personal`                                                     |
-| `EXPO_PUBLIC_NAITE_SITE_URL`      | 없음          | `site/`를 올린 https 주소. 있으면 정보 화면에 "웹에서 보기" 링크가 생김 |
-| `EXPO_PUBLIC_NAITE_DEV_ADD_ENTRY` | 없음          | `floating`: 개발 빌드에서 떠 있는 기록 추가 버튼을 강제                 |
+| 변수                              | 기본값        | 값                                                                        |
+| --------------------------------- | ------------- | ------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_NAITE_QUOTES`        | `manual`      | `manual`, `yahoo-unofficial`                                              |
+| `EXPO_PUBLIC_NAITE_FX`            | `frankfurter` | `frankfurter`, `manual`                                                   |
+| `EXPO_PUBLIC_NAITE_SEARCH`        | `off`         | `off`, `yahoo-unofficial`                                                 |
+| `EXPO_PUBLIC_NAITE_KRX_LISTING`   | `on`          | `on`, `off`(`off`면 국내 종목 목록이 번들에서 빠짐)                       |
+| `EXPO_PUBLIC_NAITE_RELEASE`       | `personal`    | `store`, `personal`                                                       |
+| `EXPO_PUBLIC_NAITE_SITE_URL`      | 없음          | `site/`를 올린 https 주소. 있으면 정보 화면에 "웹에서 보기" 링크가 생김   |
+| `EXPO_PUBLIC_NAITE_DEV_ADD_ENTRY` | 없음          | `floating`: 개발 빌드에서 떠 있는 기록 추가 버튼을 강제                   |
+| `EXPO_PUBLIC_NAITE_DEMO`          | 없음          | `1`: 웹 탭 위에 체험판 안내를 띄움(`npm run demo`가 켬, 아래 "웹 체험판") |
 
 - `yahoo-unofficial`은 개발과 개인 설치용입니다. 스토어 빌드에는 쓰지 않습니다. Yahoo 약관이 이런 자동 접근을 허락하지 않기 때문입니다. 켜려면 두 변수를 직접 줍니다. 예: `EXPO_PUBLIC_NAITE_QUOTES=yahoo-unofficial EXPO_PUBLIC_NAITE_SEARCH=yahoo-unofficial npx expo start`. 환율은 Yahoo에서 받지 않습니다.
 - `frankfurter`는 공개 API(frankfurter.dev)입니다. 키가 없고, 유료 앱을 포함한 앱에서 쓰는 것을 허락하며, 출처 표기는 필수가 아니지만 권합니다(2026-12-09 확인). 요청은 `GET https://api.frankfurter.dev/v2/rates?base=KRW&quotes=USD,JPY,EUR` 하나이고, 통화 코드 말고는 아무것도 담지 않으며 따로 붙이는 헤더도 없습니다(`src/services/prices/frankfurter.ts`). 응답은 받는 자리에서 검사합니다(알려진 통화, 유한한 양수, 그럴듯한 기준일, 범위). 자동으로는 6시간에 한 번까지, 실패하면 15분 뒤에 다시 묻고(`fxRefreshDue`), 홈의 새로고침은 바로 묻습니다.
@@ -81,6 +83,23 @@ Xcode 27에는 Simulator.app이 없어서 `npm run ios`가 Expo Go 설치와 번
 2. 주소(예: `https://<사용자>.github.io/naite/`)를 빌드 환경 변수 `EXPO_PUBLIC_NAITE_SITE_URL`에 넣습니다. https만 받습니다.
 3. 스토어 양식에는 이렇게 넣습니다. 개인정보 처리방침 URL: `<주소>/privacy.html`. 지원 URL(App Store): `<주소>/`. Google Play의 개인정보처리방침: `<주소>/privacy.html`.
 
+## 웹 체험판
+
+`npm run demo`(`scripts/build-demo.mjs`)가 다른 사람이 브라우저에서 써 볼 수 있는 웹 빌드를 `dist-demo/`에 만듭니다. 이 폴더의 내용을 <https://byungnamchoi.github.io/naite/app/>(GitHub Pages의 `app/` 폴더)에 올립니다. 다시 돌리면 폴더를 비우고 새로 만듭니다.
+
+```bash
+npm run demo
+npm run demo -- --out <폴더> --base /naite/app --origin https://byungnamchoi.github.io --site-url https://byungnamchoi.github.io/naite/
+```
+
+- 하는 일: `NAITE_WEB_BASE_URL=<base>`로 `npx expo export --platform web`을 돌립니다. `app.config.ts`가 이 값을 `experiments.baseUrl`로 넣어 스크립트, 자원, expo-router 링크가 모두 `/naite/app/`으로 시작합니다. 이 변수가 없으면 `app.config.ts`는 `app.json`을 그대로 돌려주므로 네이티브 빌드, EAS, `npx expo start`, 그냥 `npx expo export --platform web`은 바뀌지 않습니다(`npx expo config --type public`이 같음).
+- 설정: 스토어 빌드와 같은 출처(가격 직접 입력, 환율 Frankfurter, 검색 끔, 국내 종목 목록 포함, `RELEASE=store`)에 `EXPO_PUBLIC_NAITE_SITE_URL`(정보의 "웹에서 보기")과 `EXPO_PUBLIC_NAITE_DEMO=1`을 더합니다.
+- `EXPO_PUBLIC_NAITE_DEMO=1`: 웹 탭 위에 "체험판이에요" 안내(`src/features/navigation/demo-notice.tsx`)가 나옵니다. 기록이 이 브라우저에만 저장되고 암호화되지 않으며 사이트 데이터를 지우면 함께 지워진다고 알리고, 기록이 없으면 "샘플 데이터로 둘러보기"를 둡니다(홈에서 시작 안내가 같은 버튼을 보여 줄 때는 빼서 두 번 나오지 않음). 닫으면 그 탭을 닫을 때까지 나오지 않습니다(`sessionStorage`). 네이티브와 보통 웹 빌드에는 나오지 않습니다.
+- 페이지: `index.html`에 `noindex`(검색에 올리지 않음)와 메신저 공유용 제목·설명·이미지(`og.png`, 앱 아이콘)를 넣습니다. 문구는 `ko.demo`에 있습니다.
+- 바로 열기와 새로고침: 앱은 `index.html` 하나로 도는 SPA이고, GitHub Pages에는 주소를 `index.html`로 돌려주는 설정이 없습니다. 그래서 스크립트가 라우트마다 같은 `index.html`을 `ledger.html`, `legal/privacy.html`처럼 따로 써 둡니다. Pages는 `/naite/app/ledger`를 `ledger.html`로 답하고, 앱이 주소를 읽어 그 화면을 엽니다. 라우트 목록은 `src/app`에서 읽고, `[doc]` 같은 값이 있는 라우트는 스크립트의 `DYNAMIC`에 값을 적습니다(없으면 빌드가 멈춤). 라우트마다 HTML을 미리 그리는 `web.output: "static"`은 쓰지 않습니다. 저장소가 화면을 그리기 전에 `window`를 읽어서 Node에서 미리 그리지 못하기 때문입니다.
+- 올릴 곳의 조건: 내보낸 파일에 `_expo/` 폴더가 있어서 Pages 사이트의 맨 위(`/naite/`가 가리키는 곳)에 빈 `.nojekyll` 파일이 있어야 합니다. 없으면 Jekyll이 밑줄로 시작하는 폴더를 빼서 앱이 뜨지 않습니다. 없는 주소(예: `/naite/app/abc`)는 사이트의 404 페이지가 답합니다.
+- 확인: `--base`를 바꾸면 다시 만들어야 합니다(주소가 파일 안에 들어감). 스크립트는 번들에 `--site-url`이 들어갔는지 확인하고, 아니면 멈춥니다.
+
 ## 버전과 배포
 
 - 사용자에게 보이는 버전은 `app.json`의 `expo.version`(지금 `1.0.0`)입니다. 출시할 때 손으로 올립니다.
@@ -94,7 +113,7 @@ Xcode 27에는 Simulator.app이 없어서 `npm run ios`가 Expo Go 설치와 번
 ```
 src/
   app/            expo-router 라우트. 화면을 조립만 함 (탭 4개 + 모달 시트: 기록, 계획, 종목, 종목 상세(`/holding?symbol=`), 가격, 설정, 관리, 정보, 문의, 안내 문서, 라이선스)
-  config/         바꿀 일이 있는 고정 값 한 곳 (legal.ts: 저작권자, 문의 메일, 첫 해, 시행일)
+  config/         바꿀 일이 있는 고정 값 한 곳 (legal.ts: 저작권자, 문의 메일, 첫 해, 시행일. demo.ts: 웹 체험판 여부)
   domain/         순수 TypeScript. React/Expo import 금지 (eslint가 막음)
   store/          zustand 스토어(ledger, prices, lock)와 파생 훅
   services/       바깥 세계: 시세(PriceProvider), 종목 검색(instruments), 저장소(암호화), 생체 인증

@@ -7,7 +7,7 @@ const a11y = require('eslint-plugin-react-native-a11y');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', '.expo/*', 'scripts/*'],
+    ignores: ['dist/*', 'dist-demo/*', '.expo/*', 'scripts/*'],
   },
   {
     // Accessibility rules for React Native props (roles, states, labels).

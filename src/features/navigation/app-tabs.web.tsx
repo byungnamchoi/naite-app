@@ -2,8 +2,11 @@ import type { Href } from 'expo-router';
 import { Link, Slot, usePathname } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import { ChartLine, ChartPie, House, NotebookPen } from 'lucide-react-native';
+import type { ComponentRef } from 'react';
+import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { DEMO } from '@/config/demo';
 import { ko } from '@/strings/ko';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
@@ -12,6 +15,7 @@ import { MAX_CONTENT_WIDTH, space, TOUCH } from '@/ui/tokens';
 import { useColors } from '@/ui/use-theme';
 
 import { AddEntryButton } from './add-entry-button';
+import { DemoNotice } from './demo-notice';
 
 const TABS: { href: Href; path: string; label: string; icon: LucideIcon }[] = [
   { href: '/', path: '/', label: ko.tabs.home, icon: House },
@@ -27,9 +31,13 @@ const TABS: { href: Href; path: string; label: string; icon: LucideIcon }[] = [
 export function AppTabs() {
   const colors = useColors();
   const pathname = usePathname();
+  const content = useRef<ComponentRef<typeof View>>(null);
+  // When the demo notice goes away, focus moves to the page it sat above, not to <body>.
+  const focusContent = () => (content.current as unknown as HTMLElement | null)?.focus();
   return (
     <View style={styles.fill}>
-      <View style={styles.fill}>
+      {DEMO ? <DemoNotice onLeave={focusContent} /> : null}
+      <View ref={content} style={styles.fill} {...(DEMO ? { tabIndex: -1 } : null)}>
         <Slot />
       </View>
       <View
