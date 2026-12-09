@@ -37,11 +37,13 @@ export function AppTabs() {
   return (
     <View style={styles.fill}>
       {DEMO ? <DemoNotice onLeave={focusContent} /> : null}
-      <View ref={content} style={styles.fill} {...(DEMO ? { tabIndex: -1 } : null)}>
+      <View ref={content} id="naite-content" style={styles.fill} {...(DEMO ? { tabIndex: -1 } : null)}>
         <Slot />
       </View>
+      {/* The frosted background comes from #naite-bottom-bar in global.css, which also has the opaque fallback. */}
       <View
-        style={[styles.bottom, { backgroundColor: colors.background, borderTopColor: colors.border }]}
+        id="naite-bottom-bar"
+        style={[styles.bottom, { borderTopColor: colors.border }]}
         onLayout={(e) => setBottomBarHeight(e.nativeEvent.layout.height)}>
         {/* Like the iOS tab bar accessory: one full-width 기록 추가 right above the tabs, on every tab. */}
         <View style={styles.addRow}>
@@ -76,6 +78,6 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1 },
   addRow: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space[4], paddingTop: space[2] },
   items: { flexDirection: 'row', width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space[2] },
-  link: { minHeight: TOUCH + space[4], borderRadius: 8 },
+  link: { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: TOUCH + space[4], borderRadius: 8 },
   linkInner: { alignItems: 'center', justifyContent: 'center', gap: space[0.5], paddingVertical: space[2] },
 });

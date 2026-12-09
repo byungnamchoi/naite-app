@@ -29,3 +29,30 @@ textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* The bottom bar (src/features/navigation/app-tabs.web.tsx) is frosted glass, like the iOS tab bar:
+   content scrolls under it, blurred. Opaque where blur is unsupported or the user asks for less transparency. */
+#naite-bottom-bar {
+  background-color: var(--background);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #naite-bottom-bar {
+    background-color: color-mix(in srgb, var(--background) 72%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #naite-bottom-bar {
+    background-color: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The demo moves focus to the page after its notice closes. The page is not a control, so it shows no ring. */
+#naite-content:focus-visible {
+  outline: none !important;
+}
