@@ -5,7 +5,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PageFooter } from '@/features/legal/page-footer';
-import { FloatingAddEntry } from '@/features/navigation/add-entry-button';
+import { ADD_ENTRY_CLEARANCE, AddEntryButton } from '@/features/navigation/add-entry-button';
 
 import { useBottomBar } from './bottom-bar';
 import { Heading } from './heading';
@@ -14,15 +14,15 @@ import { MAX_CONTENT_WIDTH, space } from './tokens';
 import { useColors } from './use-theme';
 
 /**
- * How much of the screen's bottom edge is covered, so the last row can scroll clear of it and
- * a toast can sit above it. Two parts, both measured:
- * - the native bottom safe area of this screen (iOS: tab bar + the 기록 추가 accessory, 139pt on
- *   an iPhone 17e), read from an empty SafeAreaView pinned to the bottom;
- * - app chrome the platform does not count (web: 기록 추가 + navigation; Android and iOS before
- *   26: the floating 기록 추가 this screen draws at its safe bottom edge), from the bottom-bar store.
- * The scroll views add this as plain padding with automatic inset adjustment off. UIKit's
- * automatic inset covered the same area, but React Native's scrollTo/scrollToEnd clamp to the
- * content size without it, so a scripted scroll stopped 139pt short of the real end.
+ * Where the tab bar starts, measured from the screen's bottom edge, and how much the page must
+ * leave clear above that edge so its last row, footer and toasts scroll clear of the tab bar and
+ * 기록 추가 (a fixed-size button floating just above the bar). Two measured parts:
+ * - the native bottom safe area of this screen (iOS: the tab bar and the home indicator; Android:
+ *   0, the screen already ends at the bar), read from an empty SafeAreaView pinned to the bottom;
+ * - the tab bar the app draws itself (web), from the bottom-bar store.
+ * The scroll views add the clearance as plain padding with automatic inset adjustment off.
+ * UIKit's automatic inset covered the tab bar, but React Native's scrollTo/scrollToEnd clamp to
+ * the content size without it, so a scripted scroll stopped short of the real end.
  */
 function useBottomClearance() {
   const bar = useBottomBar((s) => s.height);
@@ -35,7 +35,8 @@ function useBottomClearance() {
       onLayout={(e) => setSafeBottom(Math.round(e.nativeEvent.layout.height))}
     />
   );
-  return { clearance: bar + safeBottom, safeBottom, probe };
+  const edge = safeBottom + bar;
+  return { edge, clearance: edge + ADD_ENTRY_CLEARANCE, probe };
 }
 
 /**
@@ -65,7 +66,7 @@ export function Screen({
   refreshControl?: ReactElement<RefreshControlProps>;
 }) {
   const colors = useColors();
-  const { clearance, safeBottom, probe } = useBottomClearance();
+  const { edge, clearance, probe } = useBottomClearance();
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -85,7 +86,7 @@ export function Screen({
         {footer ? <Footer /> : null}
       </ScrollView>
       {probe}
-      <FloatingAddEntry bottom={safeBottom} />
+      <AddEntryButton bottom={edge} />
       <View pointerEvents="box-none" style={[styles.toastLayer, { bottom: clearance }]}>
         <ToastHost style={styles.toast} />
       </View>
@@ -134,7 +135,7 @@ export function ListScreen<T>({
   footer?: boolean;
 }) {
   const colors = useColors();
-  const { clearance, safeBottom, probe } = useBottomClearance();
+  const { edge, clearance, probe } = useBottomClearance();
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <FlatList
@@ -162,7 +163,7 @@ export function ListScreen<T>({
         windowSize={7}
       />
       {probe}
-      <FloatingAddEntry bottom={safeBottom} />
+      <AddEntryButton bottom={edge} />
       <View pointerEvents="box-none" style={[styles.toastLayer, { bottom: clearance }]}>
         <ToastHost style={styles.toast} />
       </View>

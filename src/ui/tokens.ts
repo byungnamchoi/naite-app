@@ -156,5 +156,10 @@ export type TextSize = keyof typeof text;
 /** Minimum touch target in pt (WCAG 2.5.5, Apple HIG). Every control is at least this tall. */
 export const TOUCH = 44;
 export const MAX_CONTENT_WIDTH = 640;
+/**
+ * The floating 기록 추가: Material's 56pt FAB with a 24pt glyph, and the app's only shadow (every
+ * surface is flat), so it reads as above the page.
+ */
+export const FAB = { size: 56, icon: 24, shadow: '0px 4px 12px rgba(0, 0, 0, 0.24)' } as const;
 /** Tailwind `tracking-tight`. */
 export const TRACKING_TIGHT = -0.4;

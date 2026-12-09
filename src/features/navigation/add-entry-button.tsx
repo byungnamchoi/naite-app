@@ -1,68 +1,68 @@
 import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import type { ComponentRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ko } from '@/strings/ko';
-import { setBottomBarHeight } from '@/ui/bottom-bar';
-import { Button } from '@/ui/button';
-import { Icon } from '@/ui/icon';
-import { Text } from '@/ui/text';
-import { space, TOUCH } from '@/ui/tokens';
+import { HIDDEN_GLYPH } from '@/ui/icon';
+import { FAB, MAX_CONTENT_WIDTH, radius, space } from '@/ui/tokens';
+import { useColors } from '@/ui/use-theme';
 
-import type { AddEntryPlacement } from './add-entry-placement';
-import { addEntryPlacement } from './add-entry-placement';
+const GAP = space[3];
 
-/**
- * Where 기록 추가 goes on this device: the one place that decides. In development,
- * EXPO_PUBLIC_NAITE_DEV_ADD_ENTRY=floating forces the fallback (release builds ignore it).
- */
-export const ADD_ENTRY: AddEntryPlacement = addEntryPlacement(
-  Platform.OS,
-  Platform.Version,
-  __DEV__ ? process.env.EXPO_PUBLIC_NAITE_DEV_ADD_ENTRY : undefined,
-);
+/** What the button covers above the tab bar: itself and the gap under it. Tab screens add it to their bottom clearance. */
+export const ADD_ENTRY_CLEARANCE = FAB.size + GAP;
 
-/** The one 기록 추가: opens a new entry of the last used kind, dated today. */
-export const openNewEntry = () => router.push('/entry');
-
-/** Web: a full-width bar above the tabs. */
-export function AddEntryButton({ floating }: { floating?: boolean }) {
-  return <Button label={ko.ledger.add} icon={Plus} onPress={openNewEntry} style={floating ? styles.pill : styles.bar} />;
-}
-
-/** iOS 26 tab bar accessory: the system draws the glass; this fills it with one button. */
-export function AddEntryAccessory() {
-  return (
-    <Pressable role="button" onPress={openNewEntry} style={({ pressed }) => [styles.accessory, pressed && styles.pressed]}>
-      <Icon as={Plus} size={20} tone="foreground" />
-      <Text weight="semibold">{ko.ledger.add}</Text>
-    </Pressable>
-  );
+/** Native: the on-screen keyboard is up. On Android the window shrinks with it and the button would ride up over the field. */
+function useKeyboardShown() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const ios = Platform.OS === 'ios';
+    const subs = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setShown(true)),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setShown(false)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return shown;
 }
 
 /**
- * The fallback where the tab bar has no accessory (iOS before 26, Android): a pill floating
- * above the tab bar at the thumb side. Each tab screen draws it `bottom` above its own bottom
- * edge, the measured safe area, which on both platforms ends at the top of the tab bar. Its
- * height and the gap under it go into the screens' bottom clearance, so it never covers the
- * last row or a toast. Renders nothing in the other placements.
+ * The one 기록 추가, the same on every platform: a round + at the bottom right of each tab screen,
+ * `bottom` (the top of the tab bar) plus a small gap up, on the right edge of the centred content
+ * column. Opens a new entry of the last used kind, dated today. Tab screens draw it, so sheets,
+ * which cover the tabs, and other routes never show it. Fixed size, so screens know its
+ * clearance without measuring; its name is 기록 추가 (with a tooltip on web).
  */
-export function FloatingAddEntry({ bottom }: { bottom: number }) {
-  if (ADD_ENTRY !== 'floating') return null;
+export function AddEntryButton({ bottom }: { bottom: number }) {
+  const colors = useColors();
+  const keyboard = useKeyboardShown();
+  const ref = useRef<ComponentRef<typeof Pressable>>(null);
+  // react-native-web drops `title`, so the pointer tooltip is set on the element.
+  useLayoutEffect(() => {
+    if (Platform.OS === 'web') (ref.current as unknown as HTMLElement | null)?.setAttribute('title', ko.ledger.add);
+  });
+  if (keyboard) return null;
   return (
-    <View
-      pointerEvents="box-none"
-      onLayout={(e) => setBottomBarHeight(e.nativeEvent.layout.height + space[3])}
-      style={[styles.floating, { bottom: bottom + space[3] }]}>
-      <AddEntryButton floating />
+    <View style={[styles.layer, { bottom: bottom + GAP }]}>
+      <View style={styles.column}>
+        <Pressable
+          ref={ref}
+          role="button"
+          aria-label={ko.ledger.add}
+          onPress={() => router.push('/entry')}
+          style={({ pressed }) => [styles.button, { backgroundColor: colors.primary, boxShadow: FAB.shadow, opacity: pressed ? 0.8 : 1 }]}>
+          <Plus size={FAB.icon} color={colors['primary-foreground']} strokeWidth={2.25} {...HIDDEN_GLYPH} />
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: { borderRadius: 999, paddingHorizontal: space[5], minHeight: TOUCH + 4 },
-  bar: { borderRadius: 999, minHeight: TOUCH + 4 },
-  accessory: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], minHeight: TOUCH },
-  pressed: { opacity: 0.6 },
-  floating: { position: 'absolute', right: space[4] },
+  layer: { position: 'absolute', left: 0, right: 0, alignItems: 'center', pointerEvents: 'box-none' },
+  column: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, paddingHorizontal: space[4], alignItems: 'flex-end', pointerEvents: 'box-none' },
+  button: { width: FAB.size, height: FAB.size, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
 });

@@ -301,7 +301,7 @@ export const ko = {
   /** The first-run guide on 홈 (src/domain/onboarding.ts). */
   guide: {
     title: '나이테 시작하기',
-    body: '세 단계로 시작해요. 어느 단계든 건너뛸 수 있고, 나중에 설정과 투자 탭에서 언제든 바꿀 수 있어요.',
+    body: '세 단계로 시작해요. 어느 단계든 건너뛸 수 있고, 나중에 설정과 투자 탭에서 언제든 바꿀 수 있어요. 수입과 지출은 어느 탭에서나 오른쪽 아래 +\u00a0버튼으로 기록해요.',
     start: '시작하기',
     step: (n: number, total: number) => `${n}/${total} 단계`,
     next: '다음',
@@ -333,7 +333,7 @@ export const ko = {
     title: '기록',
     add: '기록 추가',
     emptyTitle: '아직 기록이 없어요',
-    empty: '아래 ‘기록 추가’를 눌러 첫 수입이나 지출을 남겨 보세요. 금액부터 바로 입력할 수 있어요.',
+    empty: '오른쪽 아래 +\u00a0버튼을 눌러 첫 수입이나 지출을 남겨 보세요. 금액부터 바로 입력할 수 있어요.',
     fromPlan: '정기',
     /** Visible text first (label in name), then the amount with its direction: "410,000원 지출". */
     rowLabel: (visible: string[], amount: string, direction: string) => `${visible.join(', ')}, ${amount} ${direction}`,

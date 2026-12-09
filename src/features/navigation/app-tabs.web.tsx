@@ -14,7 +14,6 @@ import { setBottomBarHeight } from '@/ui/bottom-bar';
 import { MAX_CONTENT_WIDTH, space, TOUCH } from '@/ui/tokens';
 import { useColors } from '@/ui/use-theme';
 
-import { AddEntryButton } from './add-entry-button';
 import { DemoNotice } from './demo-notice';
 
 const TABS: { href: Href; path: string; label: string; icon: LucideIcon }[] = [
@@ -45,10 +44,6 @@ export function AppTabs() {
         id="naite-bottom-bar"
         style={[styles.bottom, { borderTopColor: colors.border }]}
         onLayout={(e) => setBottomBarHeight(e.nativeEvent.layout.height)}>
-        {/* Like the iOS tab bar accessory: one full-width 기록 추가 right above the tabs, on every tab. */}
-        <View style={styles.addRow}>
-          <AddEntryButton />
-        </View>
         <View role="navigation" aria-label={ko.tabs.nav}>
           <View role="list" style={styles.items}>
             {TABS.map((t) => {
@@ -76,7 +71,6 @@ export function AppTabs() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1 },
-  addRow: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space[4], paddingTop: space[2] },
   items: { flexDirection: 'row', width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space[2] },
   link: { display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: TOUCH + space[4], borderRadius: 8 },
   linkInner: { alignItems: 'center', justifyContent: 'center', gap: space[0.5], paddingVertical: space[2] },
