@@ -1,0 +1,73 @@
+import type { Href } from 'expo-router';
+import { Link, Slot, usePathname } from 'expo-router';
+import type { LucideIcon } from 'lucide-react-native';
+import { ChartLine, ChartPie, House, NotebookPen } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { ko } from '@/strings/ko';
+import { Icon } from '@/ui/icon';
+import { Text } from '@/ui/text';
+import { setBottomBarHeight } from '@/ui/bottom-bar';
+import { MAX_CONTENT_WIDTH, space, TOUCH } from '@/ui/tokens';
+import { useColors } from '@/ui/use-theme';
+
+import { AddEntryButton } from './add-entry-button';
+
+const TABS: { href: Href; path: string; label: string; icon: LucideIcon }[] = [
+  { href: '/', path: '/', label: ko.tabs.home, icon: House },
+  { href: '/ledger', path: '/ledger', label: ko.tabs.ledger, icon: NotebookPen },
+  { href: '/invest', path: '/invest', label: ko.tabs.invest, icon: ChartPie },
+  { href: '/future', path: '/future', label: ko.tabs.future, icon: ChartLine },
+];
+
+/**
+ * Web: these are page links, so the bar is a <nav> of <a> with aria-current,
+ * not an ARIA tablist (tabs are for panels inside one page).
+ */
+export function AppTabs() {
+  const colors = useColors();
+  const pathname = usePathname();
+  return (
+    <View style={styles.fill}>
+      <View style={styles.fill}>
+        <Slot />
+      </View>
+      <View
+        style={[styles.bottom, { backgroundColor: colors.background, borderTopColor: colors.border }]}
+        onLayout={(e) => setBottomBarHeight(e.nativeEvent.layout.height)}>
+        {/* Like the iOS tab bar accessory: one full-width 기록 추가 right above the tabs, on every tab. */}
+        <View style={styles.addRow}>
+          <AddEntryButton />
+        </View>
+        <View role="navigation" aria-label={ko.tabs.nav}>
+          <View role="list" style={styles.items}>
+            {TABS.map((t) => {
+              const current = pathname === t.path;
+              return (
+                <View key={t.path} role="listitem" style={styles.fill}>
+                  <Link href={t.href} aria-current={current ? 'page' : undefined} style={styles.link}>
+                    <View style={styles.linkInner}>
+                      <Icon as={t.icon} size={20} tone={current ? 'foreground' : 'muted-foreground'} />
+                      <Text size="xs" weight={current ? 'semibold' : 'medium'} tone={current ? 'foreground' : 'muted-foreground'}>
+                        {t.label}
+                      </Text>
+                    </View>
+                  </Link>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 1 },
+  addRow: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space[4], paddingTop: space[2] },
+  items: { flexDirection: 'row', width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingHorizontal: space[2] },
+  link: { minHeight: TOUCH + space[4], borderRadius: 8 },
+  linkInner: { alignItems: 'center', justifyContent: 'center', gap: space[0.5], paddingVertical: space[2] },
+});

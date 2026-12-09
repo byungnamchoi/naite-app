@@ -1,56 +1,216 @@
-# Welcome to your Expo app 👋
+# 나이테 (naite)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+월급과 지출, 매달 하는 적립식 투자를 기록하면 지금의 현금 흐름과 투자 흐름, 현재가 기준 자산, 그리고 연도별 예상 자산을 보여 주는 개인 자산 관리 앱입니다. iPhone과 Android 대상이며 Expo로 만들었습니다. 웹 빌드는 미리보기와 접근성 검사에 씁니다.
 
-## Get started
+- 홈: 순자산(현금 + 평가 금액), 이번 달 기록할 정기 항목, 이번 달 현금 흐름, 최근 6개월 막대 그래프(표로 보기 지원), 국내/해외 자산 배분
+- 기록: 수입, 지출, 매수/매도를 월과 날짜로 묶어 보여 주는 목록과 달력. 검색, 필터(종류, 기간, 분류, 태그), 달마다 접고 펴기(간략히/자세히)
+- 기록 추가: 어느 탭에서나 "기록 추가" 하나로 엽니다. 마지막에 쓴 종류·분류·태그가 미리 골라져 있고, 금액 계산기, 즐겨찾기, 메모 추천, 카드 문자 붙여넣기, 저장 후 계속
+- 기록 추가 → 투자: 이미 있는 종목이 최근 거래 순으로 먼저 나오고(마지막에 거래한 종목이 기본), "다른 종목 찾기"로 검색해 고르면 목록에 추가되고 바로 선택됩니다. 입력하던 값은 그대로이고, 시세를 불러와 가격·통화·환율을 채웁니다(실패하면 직접 입력). 정기 계획의 투자 항목과 종목 상세의 "매매 기록"도 같은 선택기를 씁니다
+- 투자: 보유 종목(이름, 평가 금액, 손익을 "수익/손실" 글자와 함께, 그 아래 수량·평균 단가), 시세 새로고침, 정기 계획. 종목 줄을 누르면 종목 상세(보유 현황, 매매 기록, 가격 직접 입력, 최근 거래 5건, 쓰이지 않는 종목이면 목록에서 삭제)
+- 미래: 연 수익률, 매달 투자액, 기간을 바꿔 가며 보는 예상 자산(보수적/기본/낙관적), 원하는 해의 금액 조회, 연도별 표. − 값 + 의 가운데 값은 직접 입력할 수도 있습니다(포커스를 떠나거나 완료를 누를 때 반영, 범위를 넘으면 가장 가까운 끝으로 맞추고 알려 줌)
+- 용어 설명: 순자산, 평가 손익, 실현 손익, 평균 단가, 남은 돈, 예상 자산의 범위 옆의 "?" 버튼이 짧은 설명 창을 엽니다(문구는 `ko.glossary` 한 곳)
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## 실행
 
 ```bash
-npm run reset-project
+npm install
+npm run ios        # iOS 시뮬레이터 + Expo Go (SDK 58)
+npm run android    # Android SDK가 있을 때
+npm run web        # 웹 미리보기
+npx expo export --platform web   # dist/ 정적 빌드 (SPA, index.html 하나)
+
+npm run typecheck  # tsc --noEmit (strict)
+npm run lint       # expo lint: eslint-config-expo, react-native-a11y, 레이어 규칙
+npm test           # vitest: 도메인, 파서, 폼 경계, 토큰 대비
+npm run format     # prettier
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Xcode 27에는 Simulator.app이 없어서 `npm run ios`가 Expo Go 설치와 번들링까지 한 뒤 "Simulator app did not open fast enough"로 끝납니다. 이때는 시뮬레이터를 켜 둔 채 `npx expo start`를 실행하고 `xcrun simctl openurl booted exp://127.0.0.1:8081`로 엽니다.
 
-### Other setup steps
+처음 실행하면 홈에 시작 안내가 나옵니다: 시작 현금 → 첫 종목 → 첫 정기 항목의 3단계이고, 어느 단계든 건너뛸 수 있으며 "안내 닫기"로 언제든 끝낼 수 있습니다. "샘플 데이터로 둘러보기"를 누르면 12개월 치 예시가 들어가고(안내도 끝남), 설정에서 "모든 데이터 삭제"로 지울 수 있습니다. 안내 단계는 장부와 따로 `naite-onboarding` 키에 저장되고(`src/domain/onboarding.ts`의 전이표, `src/store/onboarding.ts`), 한 번 끝나면 다시 나오지 않습니다. 이미 기록이 있는 사용자에게는 처음부터 나오지 않습니다.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## 구조
 
-## Learn more
+```
+src/
+  app/            expo-router 라우트. 화면을 조립만 함 (탭 4개 + 모달 시트: 기록, 계획, 종목, 종목 상세(`/holding?symbol=`), 가격, 설정, 관리, 정보, 문의, 안내 문서, 라이선스)
+  config/         바꿀 일이 있는 고정 값 한 곳 (legal.ts: 저작권자, 문의 메일, 첫 해, 시행일)
+  domain/         순수 TypeScript. React/Expo import 금지 (eslint가 막음)
+  store/          zustand 스토어(ledger, prices, lock)와 파생 훅
+  services/       바깥 세계: 시세(PriceProvider), 종목 검색(instruments), 저장소(암호화), 생체 인증
+  features/       화면 단위 조각(home, ledger, taxonomy, invest, future, plans, instruments, glossary, legal, charts, security, settings, navigation)
+  ui/             shadcn 이름을 딴 프리미티브와 디자인 토큰
+  strings/ko.ts   모든 한국어 문구
+  lib/            포맷터, id, ASCII JSON, 저작권 연도·문의 메일 링크(legal.ts), 라이선스 목록 정리(licenses.ts)
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+### 데이터 모델 (`src/domain/types.ts`)
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+저장되는 것은 `LedgerData` 하나입니다 (스키마 버전 2, `LEDGER_VERSION`).
 
-## Join the community
+| 필드          | 내용                                                                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entries`     | 추가만 하는 원장. `income`(금액, `categoryId`) / `expense`(금액, `categoryId`) / `trade`(종목, 매수·매도, 수량, 현지 통화 단가, 통화, 원/달러 환율)의 합 타입. 모두 `tagIds`를 가짐. 정기 계획에서 만든 기록은 `plan: { planId, month }`를 가짐 |
+| `plans`       | `RecurringPlan`: 매월 기록일(1–31, 짧은 달은 말일), 사용 여부, 템플릿(투자/수입/지출 + 원화 금액, 수입/지출은 `categoryId`, 모두 `tagIds`)                                                                                                      |
+| `categories`  | `Category`: `id`, `kind`(income/expense), 이름, 순서, `hidden`, `builtin`. 기본 분류의 id는 `<kind>.<key>`(예: `expense.food`)이고 이름은 `ko.builtinCategory`에서 옴                                                                           |
+| `tags`        | `Tag`: `id`, 이름, 색(`TAG_COLOR_KEYS` 중 하나). 기록·계획·즐겨찾기가 `tagIds`로 가리킴                                                                                                                                                         |
+| `favorites`   | `Favorite`: 이름 + 템플릿(수입/지출, 분류, 태그, 메모, 금액은 선택). 개수 제한 없음                                                                                                                                                             |
+| `instruments` | 종목 코드 → 이름, 통화(KRW/USD), 종류(주식/ETF)                                                                                                                                                                                                 |
+| `quotes`      | 마지막으로 알려진 가격: 가격, 통화, `asOf`, 출처(`live`/`manual`). `live`는 "시세 출처에서 받아 온 가격"이라는 뜻이고 화면에는 "최근 시세"로 씁니다                                                                                             |
+| `settings`    | 시작 현금, 금액 숨기기, 앱 잠금, 예측 가정(수익률, 기간, 매달 투자액 또는 계획 합계, 시작 금액 기준), `ledgerMonths`(`null` 기본: 이번 달만 펼침 / `'brief'` / `'detailed'`)                                                                    |
+| `lastUsed`    | `LastUsed`: 마지막으로 쓴 종류, 종류별 분류와 태그 (다음 입력의 기본값). 정기 계획에서 기록한 것은 바꾸지 않음                                                                                                                                  |
 
-Join our community of developers creating universal apps.
+모든 숫자는 원장에서 계산합니다 (`src/domain`).
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `holdings`: 이동평균 단가, 부분 매도 시 실현 손익(매도 시점 환율로 원화 환산)
+- `valuation`: 현재가와 환율로 원화 평가액, 평가 손익, 비중, 국내/해외 비율. 가격을 모르면 평균 단가로 평가
+- `monthlyCashflow`, `cashBalance`, `netWorth`
+- `project`: 실효 연 수익률을 월 복리로 바꿔 매달 말 적립, 연말마다 한 줄. 닫힌 식과 비교하는 테스트가 있음. `projectScenarios`는 ±3%p
+- `duePlans`, `draftFromPlan`, `appendEntry`: 계획 기록은 `(planId, month)`마다 한 번만 들어가며(멱등), 투자 계획은 그날 가격과 환율로 수량을 계산(국내는 정수 주, 해외는 소수 4자리)한 뒤 저장 전에 고칠 수 있음
+
+### 스키마 이전 (v1 → v2)
+
+`src/domain/migrate.ts`의 `migrateLedger`가 순수 함수로 이전합니다. 테스트(`migrate.test.ts`)는 v1 블롭 사본(`domain/fixtures`)으로 기록 수와 분류별 합계가 같은지, 두 번 돌려도 같은지(멱등) 확인합니다.
+
+- v1의 고정 분류 문자열(`food`, `salary` …)은 `<kind>.<key>` 기본 분류 id로 바뀝니다. 목록에 없는 문자열은 버리지 않고 그 이름의 사용자 분류가 됩니다(같은 이름의 기본 분류가 있으면 그것으로). 빈 문자열만 "기타"로 갑니다.
+- 모든 기록과 계획에 빈 `tagIds`가 붙고, `categories`(기본 12개), `tags: []`, `favorites: []`, `settings.ledgerMonths: null`이 생깁니다. `lastUsed`는 v1 값을 새 id로 옮깁니다.
+- 이전하기 전에 원래 블롭을 바이트 그대로 `naite-ledger.v1.backup`에 한 번 복사합니다(기기에서는 암호화된 그대로). 복사에 실패해도 불러오기는 계속됩니다.
+- 읽을 때마다 `parseLedgerData`가 검증합니다. 없는 분류를 가리키는 기록은(손상된 블롭에서만 생김) 그 종류의 "기타"로 세서 금액이 빠지지 않고, 없는 태그 id는 지웁니다.
+
+### 분류와 태그를 쓰는 기능 만들기
+
+- 이름과 색은 항상 `useTaxonomy()`(화면) 또는 `taxonomy(categories, tags)`(도메인)로 찾습니다. `categoryName(id)`, `tagsOf(ids)`, 고를 수 있는 분류 목록이 들어 있습니다. id를 문자열로 비교하거나 이름을 직접 만들지 않습니다.
+- 숨기기와 지우기: 기본 분류와 쓰이는 분류는 숨기기만 됩니다(`canDeleteCategory`). 숨긴 분류는 새 기록의 선택지에서 빠지지만 예전 기록과 필터, 합계에는 그대로 나옵니다. 종류마다 고를 수 있는 분류가 하나는 남습니다(`canHideCategory`).
+- 태그 지우기는 기록·계획·즐겨찾기에서 그 태그를 떼어 내고(`deleteTag`), 되돌리기는 떼어 낸 자리를 그대로 돌려놓습니다(`restoreTag`). 쓰이는 태그는 몇 건에서 빠지는지 먼저 묻고, 지운 뒤에도 되돌리기를 보여 줍니다.
+- 새 필드가 분류나 태그를 가리키면 `categoryUsage`, `deleteTag`, `validate.ts`의 참조 검사에 같이 넣습니다.
+
+### 카드 문자 붙여넣기
+
+`parseCardSms(text, today)`(`src/domain/card-sms.ts`)가 문자 한 통을 승인/취소, 금액, 가맹점, 날짜, 카드사, 할부로 바꿉니다. 원문은 저장하지도 돌려주지도 않습니다. 결제 예정·명세서 안내는 무시하고, 누적·잔액·한도 금액은 결제 금액으로 보지 않습니다. 취소 문자는 읽은 내용을 알려 주기만 하고 폼에 넣지 않습니다.
+
+새 카드사나 형식 추가는 대부분 표에 한 줄을 넣는 일입니다.
+
+- 카드사 이름: `ISSUERS`에 `{ name, re }` 한 줄. 위에서부터 먼저 맞는 것이 이름이 됩니다.
+- 금액 자리, 날짜 형식: `AMOUNTS`, `DATES` (구체적인 것부터)
+- 가맹점이 아닌 글자(카드 번호, 마스킹된 이름, 안내 문구): `NOISE`
+- 그리고 `card-sms.test.ts`에 실제 형식의 문자 예시(개인 정보는 바꿔서)와 기대 결과를 추가합니다.
+
+### 기록 화면의 동작
+
+- 기록 추가: 웹은 아래 고정 띠의 버튼, iOS는 탭 바 위 액세서리(`NativeTabs.BottomAccessory`, iOS 26), Android는 떠 있는 버튼입니다. 모두 `/entry`를 엽니다. 날짜는 오늘, 달력에서 "이 날짜로 기록"을 누르면 그날입니다.
+- 폼: 금액에 바로 포커스가 가고 숫자 키패드가 뜹니다. `+ − × ÷ =` 줄로 계산하며(`amount-expr.ts`, 정수 원 단위 반올림) 아래에 "= 19,000원 (1만 9,000원)"처럼 읽는 법을 보여 줍니다. 메모, 태그, 카드 문자, 즐겨찾기 저장은 "더 입력하기" 안에 있습니다. 반쯤 쓴 폼을 닫으면 버릴지 묻습니다.
+- 되돌리기: 기록, 태그, 즐겨찾기를 지우면 6초(스크린 리더가 켜져 있으면 15초) 동안 "되돌리기" 알림이 나옵니다. 포커스가 알림에 있으면 사라지지 않습니다.
+- 목록: 달 → 날짜로 묶고 날짜마다 합계를 보여 줍니다. 달 머리글은 펼치기/접기 버튼(`aria-expanded`)이고 접힌 달은 행을 만들지 않습니다. 달은 `FlatList` 항목이라 화면 근처의 달만 그립니다(`ListScreen`). 3,000건에서 자세히 펼치기 169ms, 검색 218ms(웹, 헤드리스 Chromium에서 잰 값).
+- 간략히/자세히는 설정(`ledgerMonths`)에 남고, 달 하나를 직접 접고 편 것은 앱을 다시 열면 초기화됩니다. 검색이나 필터 중에는 찾은 기록이 있는 달이 모두 펼쳐지고 합계는 "찾은 기록 기준"입니다.
+
+저장소 교체: 스토어는 `createJSONStorage(() => ledgerStorage)`만 알고 있습니다. `src/services/storage.ts`를 SQLite 어댑터로 바꾸면 화면 코드는 그대로입니다. 읽을 때마다 `parseLedgerData`가 블롭을 검증하고, 잘못된 행은 하나씩 버리며 개수를 알려 줍니다(앱은 멈추지 않음).
+
+## 보안/개인정보
+
+- 저장 위치: 기록 전체는 기기 앱 샌드박스의 AsyncStorage에 하나의 블롭으로 저장됩니다. iOS/Android에서는 AES-256-GCM(expo-crypto)으로 암호화하고, 키는 expo-secure-store(iOS 키체인 `WHEN_UNLOCKED`)에 둡니다. 웹 미리보기는 브라우저 localStorage에 암호화 없이 저장하며 설정 화면에 그렇게 표시합니다. 네이티브에서 암호화되지 않았거나 풀 수 없는 블롭은 믿지 않고 `<키>.unreadable.<시각>`으로 옮겨 둔 뒤 빈 상태로 시작합니다(다음 저장이 원본을 덮어쓰지 않도록). 설정의 "모든 데이터 삭제"는 원장과 함께 이 사본들과 `naite-ledger.v1.backup`도 지웁니다(`removeLedgerCopies`). 앱 잠금 설정은 남깁니다.
+- 기기 밖으로 나가는 것: 시세 요청의 종목 코드뿐입니다(`https://query1.finance.yahoo.com/v8/finance/chart/<코드>`). 종목 검색창에 영문/숫자를 입력하면 그 검색어도 Yahoo 검색으로 갑니다. 한글이 들어간 검색어는 기기 밖으로 나가지 않습니다(기기 안 목록에서만 찾음). 금액, 수량, 기록 id, 기기 정보는 보내지 않고 쿠키도 보내지 않습니다(`credentials: 'omit'`). 광고, 분석, 추적 SDK는 없습니다.
+- 네트워크: HTTPS만 허용(코드에서 확인, app.json에 ATS/평문 예외 없음. 생성되는 네이티브 프로젝트는 Expo SDK 58 템플릿 기본값을 따릅니다: iOS `NSAllowsArbitraryLoads=false` + 개발 서버용 `NSAllowsLocalNetworking=true`, Android는 debug 변형에만 평문 허용), 8초 타임아웃, 응답 크기 제한, 모든 응답을 `PriceProvider` 경계에서 검증합니다. 요청한 코드와 다른 심볼, 원화/달러가 아닌 통화, 유한하지 않거나 0 이하이거나 범위를 벗어난 가격, 이상한 시각은 버리고, 이름 문자열은 제어 문자를 지운 뒤 60자로 자릅니다. 원격 문자열은 텍스트로만 그립니다.
+- 입력: 모든 숫자는 폼 경계(`entry-form-model`, `plan-form-model`, `validate.ts`)에서 파싱하고 범위를 확인합니다. NaN, 음수, 비정상적으로 큰 값은 원장에 들어가지 않습니다.
+- 로그: 앱 코드에는 `console` 호출이 없고, 오류 메시지에 기록 내용이 들어가지 않습니다(`PriceError`는 종류만 가짐).
+- 앱 잠금: 설정에서 켜면 콜드 스타트와 백그라운드 복귀 때 Face ID/Touch ID/기기 암호를 요구합니다. 상태는 `disabled / locked / authenticating / unlocked` 상태 기계(`src/domain/lock.ts`)입니다. 웹에서는 숨깁니다.
+- 앱 전환기 화면: 앱이 비활성이 되면 내용을 가리고(`PrivacyCover`), iOS는 `expo-screen-capture`의 앱 전환기 보호도 켭니다. 홈의 "금액 숨기기"는 모든 금액을 가립니다.
+- 권한: 생체 인증만 씁니다. Android `allowBackup: false`, 불필요한 권한은 `blockedPermissions`로 막았습니다.
+- 알려진 한계: 시세 출처는 비공식 Yahoo 경로라 언제든 막히거나 바뀔 수 있습니다(실패하면 마지막 가격이나 직접 입력한 가격을 날짜와 함께 보여 줌). 웹 미리보기는 CORS 때문에 시세를 새로 받지 못합니다. 루팅/탈옥 기기, 기기 백업에서의 보호는 OS에 맡깁니다. 백업/내보내기 기능이 없어 기기를 잃으면 기록도 사라집니다. `npm audit`: high/critical 0건, moderate 3건(빌드 도구의 `minimatch` 경유, 앱 번들에는 포함되지 않음).
+
+## 접근성/마크업 규칙
+
+화면 코드는 맨 `View`/`Text`/`Pressable` 대신 `src/ui` 프리미티브를 씁니다. react-native-web이 이것들을 실제 시맨틱 요소로 내보냅니다.
+
+| 쓰려는 것   | 프리미티브                                | 웹 출력 / 네이티브                                                                                                                                                                                                                                                                                             |
+| ----------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 탭 화면     | `Screen`                                  | `<main>` + 화면당 `<h1>` 하나. `footer`를 주면 `<main>` 밖의 `<footer>`(contentinfo, 홈에만)                                                                                                                                                                                                                   |
+| 링크        | `TextLink`, `LinkRow`                     | `<a href>`(경로, https, mailto). 밑줄, 44pt. 바깥 주소는 새 탭(`rel="noopener"`)                                                                                                                                                                                                                               |
+| 긴 글       | `Paragraph`, `BulletList`                 | `<div>` 문단 / `<ul>`, 글자 선택 가능                                                                                                                                                                                                                                                                          |
+| 모달 시트   | `Sheet`                                   | `role="dialog"` `aria-modal`, 제목 `<h1>`, 열면 포커스 이동, Esc로 닫기, 닫으면 연 버튼으로 포커스 복귀                                                                                                                                                                                                        |
+| 제목        | `Heading level={1                         | 2                                                                                                                                                                                                                                                                                                              | 3}`, `CardTitle` | `<h1>`–`<h3>` / `accessibilityRole="header"` |
+| 묶음        | `Section`, `Card*`                        | `<section aria-labelledby>`, 카드 제목은 `<h2>`                                                                                                                                                                                                                                                                |
+| 목록        | `List`, `ListItem`                        | `<ul>`/`<li>`                                                                                                                                                                                                                                                                                                  |
+| 버튼        | `Button` (variant, size)                  | `<button>`, 최소 44×44. 아이콘만 있으면 `label`이 `aria-label`이 됨                                                                                                                                                                                                                                            |
+| 입력        | `Field`                                   | `<label>` + `<input aria-labelledby aria-describedby aria-invalid>`, 오류는 `role="alert"`                                                                                                                                                                                                                     |
+| 켜기/끄기   | `Switch`                                  | `role="switch"` `aria-checked`                                                                                                                                                                                                                                                                                 |
+| 하나 고르기 | `Tabs`(화면 안 탭), `ToggleGroup`(선택지) | `tablist/tab` `aria-selected`, `radiogroup/radio` `aria-checked`                                                                                                                                                                                                                                               |
+| 숫자 조절   | `Stepper`                                 | − 값 + . 가운데는 입력칸: 웹은 `role="spinbutton"`(aria-valuenow/min/max/text, 화살표·PageUp/Down·Home/End), iOS는 묶음 전체가 `adjustable`(위/아래 스와이프, 두 번 탭하면 입력). 입력은 `lib/number-field.ts` 한 함수로 읽고 범위로 맞춤. 버튼은 누르고 있으면 반복, 끝에 닿으면 `aria-disabled`(포커스 유지) |
+| 설명 창     | `Dialog`, `ExplainButton`                 | `role="dialog"` `aria-modal`, 제목으로 이름, 포커스 가둠, Esc·닫기·바깥 탭으로 닫고 "?" 버튼으로 포커스 복귀                                                                                                                                                                                                   |
+| 날짜        | `DateField`                               | 웹은 진짜 `<input type="date">`, 네이티브는 "2026년 12월 8일 (화)" 버튼 + 시스템 달력. 오늘/어제 버튼                                                                                                                                                                                                          |
+| 매월 며칠   | `DayOfMonthField`                         | 1–31 `radiogroup`. 웹은 탭 한 번으로 들어가 화살표·Home·End로 고름                                                                                                                                                                                                                                             |
+| 금액        | `Money`                                   | 고정폭 숫자, "금액 숨기기" 반영, 스크린 리더용 이름("마이너스 650,000원")                                                                                                                                                                                                                                      |
+| 손익        | `Delta`                                   | 화살표 + 부호 + 색, 이름은 "수익, 120,000원, 3.2퍼센트"                                                                                                                                                                                                                                                        |
+| 차트        | `features/charts/*`                       | `role="img"` + 요약 이름, 같은 숫자를 표/목록으로도 제공                                                                                                                                                                                                                                                       |
+| 안내        | `Alert`                                   | `role="status"`(polite) 또는 `role="alert"`                                                                                                                                                                                                                                                                    |
+
+규칙
+
+- 화면마다 `<h1>`은 하나(탭 화면은 `Screen` 제목, 시트는 시트 제목). 아래는 `<h2>`부터 순서대로, 건너뛰지 않습니다.
+- 웹의 하단 탭은 페이지 이동이라 `<nav>` 안의 링크(`aria-current="page"`)로 만듭니다. `tablist`는 화면 안에서 내용을 바꾸는 `Tabs`에만 씁니다.
+- 색만으로 뜻을 전하지 않습니다. 손익은 화살표와 부호와 "수익/손실"이 함께 갑니다(한국식: 수익 빨강, 손실 파랑).
+- 버튼 이름은 화면에 보이는 글자로 시작합니다(WCAG 2.5.3). 행 전체가 버튼일 때 이름은 "보이는 글자, …, 금액 방향" 순서입니다.
+- 움직임 줄이기를 켜면 화면 전환 애니메이션을 끕니다.
+- 큰 글자: 모든 글자는 시스템 글자 크기를 따릅니다. 화면의 큰 금액(`Money fit`)은 iOS에서 숫자 중간에서 줄이 바뀌지 않도록 한 줄에 맞춰 줄이고(웹은 줄바꿈), 아이콘은 글자 크기를 따라 최대 2배까지 커지며, 배지는 카드 폭을 넘지 않고 줄을 바꿉니다.
+- 아주 큰 글자(손쉬운 사용 크기)에서는 `useStacked()`가 참이 되어, 기록 행의 금액과 달 머리글의 펼치기/접기가 글자 아래로 내려갑니다. 시트 아래 버튼 줄은 넘치면 줄을 바꿉니다.
+- 날짜는 글자로 받지 않습니다. 날짜를 고르는 곳은 모두 `DateField`(기록, 투자 기록)이고, 정기 계획의 날짜는 `DayOfMonthField`입니다. 기록은 오늘 이후 날짜를 고를 수 없고(`max`), 저장할 때 `parseEntryForm`이 다시 확인합니다(실제 있는 날짜인지, 오늘 이후가 아닌지).
+- 문구 추가: `src/strings/ko.ts`에 넣고 `ko.xxx`로 씁니다. `app/`, `features/`, `ui/`의 `.tsx`에 한글 리터럴을 쓰면 eslint 오류가 납니다. 분류처럼 키가 있는 표는 `satisfies Record<Key, string>`이라 키를 추가하고 문구를 빠뜨리면 컴파일되지 않습니다.
+- 시세 표기: 앱이 받아 온 가격은 "최근 시세"와 그 시각("12월 9일 15:30 기준")으로, 사용자가 넣은 가격은 "직접 입력"으로 씁니다. 시세는 지연되거나 멈출 수 있으니 "실시간"이라고 쓰지 않습니다(`ko.test.ts`가 `ko.ts`에 이 낱말이 없는지 확인).
+- 아래쪽 여백: 탭 화면의 마지막 줄과 알림은 탭 바와 기록 추가 위에서 끝납니다. `Screen`/`ListScreen`이 아래 안전 영역(iOS는 탭 바와 액세서리 포함)과 앱이 직접 그리는 아래 띠(`useBottomBar`: 웹 띠, Android 떠 있는 버튼)를 재서 여백으로 넣습니다. iOS의 자동 inset은 끕니다(`contentInsetAdjustmentBehavior="never"`): React Native의 `scrollTo`/`scrollToEnd`가 자동 inset을 모르고 끝에서 그만큼 모자라게 멈췄기 때문입니다.
+- 토큰: 색, 반경, 간격, 글자 크기는 `src/ui/tokens.ts`에만 있습니다. 화면에서는 `useColors()`와 `space`, `radius`, `text`를 씁니다. 글자색과 배경 조합은 `TEXT_ON`에 적고, `tokens.test.ts`가 4.5:1 이상인지 확인합니다.
+
+## 법적 고지
+
+홈 맨 아래 `<footer>`에 저작권 표시, 투자 안내 한 줄, 문의·이용약관·개인정보 처리방침·투자 유의사항 링크가 있습니다. 설정 → "정보"에서 모든 안내 문서, 오픈소스 라이선스, 앱 버전, 문의 방법을 봅니다.
+
+> 이 안내 문서들은 앱이 실제로 하는 일을 코드에서 확인해 쓴 초안이며, 변호사나 법률 전문가의 검토를 받지 않았습니다. 앱을 배포하기 전에 전문가 검토를 받으세요.
+
+- 문구 위치: 이용약관, 개인정보 처리방침, 투자 유의사항, 시세·데이터 안내, 상표 안내는 모두 `src/strings/ko.ts`의 `ko.legal.docs`에 있습니다. 문서마다 `{ title, summary, sections: [{ heading, body }] }`이고 `body`의 문자열은 문단, 문자열 배열은 글머리표 목록이 됩니다. 문서 이름은 `ko.legal.titles` 한 곳에서 푸터, 정보, 문서 제목이 같이 씁니다. 미래 탭의 안내(`ko.future.disclaimer`)와 투자 유의사항은 같은 문장(`NO_GUARANTEE`)을 씁니다.
+- 저작권자, 문의 메일, 첫 해, 시행일 바꾸기: `src/config/legal.ts`의 `LEGAL` 한 곳입니다. 저작권 표시는 `© 2026 나이테. All rights reserved.`이고 해가 바뀌면 `© 2026–2027 나이테. …`처럼 기기 날짜로 범위를 만듭니다(`copyrightYears`, 첫 해보다 앞서지 않음). 개인정보 처리방침의 내용을 바꾸면 `effectiveDate`도 바꿉니다.
+- 개인정보 처리방침은 코드와 맞아야 합니다. 저장 위치, 암호화, 기기 밖으로 나가는 값(종목 코드, 영문·숫자 검색어), 삭제 범위를 바꾸는 변경은 `ko.legal.docs.privacy`도 같이 고칩니다. 확인하지 못한 사실은 쓰지 않습니다.
+- 시세·데이터 안내의 국내 종목 수와 목록 날짜, 출처는 `assets/data/krx-listing.json`의 `generatedAt`, `counts`, `source`에서 읽습니다. 목록을 다시 만들면 따라 바뀝니다.
+- 문의: "메일 보내기"는 제목 `[나이테 문의]`, 본문에 앱 버전과 플랫폼만 넣은 `mailto:` 링크입니다(`contactMailto`). 기록이나 금액은 넣지 않으며, 테스트가 장부 데이터를 넘겨도 본문에 들어가지 않는지 확인합니다. 메일 앱이 없으면 그렇다고 알리고 "주소 복사"를 권합니다.
+- 오픈소스 라이선스 다시 만들기: `node scripts/build-licenses.mjs` (Node 22.18 이상, `src/lib/licenses.ts`를 그대로 가져다 씀). `npm query .prod`로 설치된 production 의존성 전체를 읽어 `assets/data/licenses.json`에 이름, 버전, 라이선스, 라이선스 전문(같은 글은 한 번만), 저장소 주소를 쓰고, 라이선스가 없거나 copyleft인 패키지를 출력합니다. 의존성을 바꾸면 다시 돌립니다. 목록은 Expo가 production 의존성으로 끌어오는 빌드 도구도 포함하는 상위 집합이라, 앱 번들에 실제로 들어가는 것보다 많습니다.
+
+## 종목 검색
+
+`searchInstruments(query)` (`src/services/instruments/search.ts`) 하나로 찾습니다.
+
+- 국내: `assets/data/krx-listing.json`에 코스피·코스닥 상장 주식과 국내 상장 ETF 3,972개(코드, 한글 이름, 시장, 종류)가 들어 있고, 기기 안에서 찾습니다. 인터넷이 없어도, 웹에서도 됩니다.
+- 해외: 자주 찾는 미국 주식·ETF 62개는 한글 이름과 별명(애플, 테슬라, 엔비디아, 뱅가드…)과 함께 `src/services/instruments/curated.ts`에 있습니다. 그 밖의 해외 종목은 영문/숫자 검색어일 때만 Yahoo 검색(300ms 디바운스, 5초 제한)으로 찾아 결과를 합칩니다.
+- 맞추는 방법(`match.ts`): 대소문자, 띄어쓰기, `&.-/()`를 무시하고 이름 부분 일치, 초성(`ㅅㅅㅈㅈ`, 치는 중인 `삼성ㅈ`도), 코드 앞부분(`0059`)으로 찾습니다. 순서는 완전 일치 → 앞부분 일치 → 부분 일치 → 초성이고, 같은 단계에서는 시가총액 순입니다.
+- 못 찾으면 빈 목록 대신 무엇을 쳐 볼지 알려 주고 "코드 직접 입력"을 보여 줍니다. 입력한 코드는 시세를 불러 확인하고(6자리 코드는 목록에서 시장을 찾고, 없으면 코스피 → 코스닥 순으로 시도), 확인이 안 되면 이름·통화·가격을 직접 넣어 추가할 수 있습니다.
+
+목록 새로 만들기: `node scripts/build-krx-listing.mjs`. 한국투자증권 Open API의 공개 종목 마스터 파일(`kospi_code.mst.zip`, `kosdaq_code.mst.zip`, 로그인 없음)에서 종목을 읽고, KIND 상장법인 목록에서 정식 회사명(예: 현대차 → 현대자동차)을 별명으로 붙입니다. 출처와 만든 날짜는 파일 안 `source`, `generatedAt`에 적힙니다. KRX 정보데이터시스템은 2026-12-08 기준 로그인이 필요해서 쓰지 않았습니다. 상장·폐지가 반영되려면 이 스크립트를 다시 돌려야 합니다.
+
+## 디자인: shadcn/ui 매핑
+
+토큰 이름은 shadcn CSS 변수와 같습니다(`--muted-foreground` → `colors['muted-foreground']`). 값은 shadcn "neutral" 테마를 oklch에서 변환했습니다(`node scripts/shadcn-tokens.mjs`로 다시 확인 가능).
+
+| shadcn                                                                                                                                                                                      | 여기                 | 비고                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------- |
+| `background`, `foreground`, `card(-foreground)`, `popover(-foreground)`, `primary(-foreground)`, `secondary(-foreground)`, `muted`, `accent(-foreground)`, `destructive`, `border`, `input` | 같은 이름            | 값 그대로                                                                       |
+| `muted-foreground`                                                                                                                                                                          | 같은 이름            | 라이트 `#737373` → `#6B6B6B` (muted 배경에서 4.35 → 4.9:1)                      |
+| `ring`                                                                                                                                                                                      | 같은 이름            | 라이트 `#A1A1A1` → `#737373` (포커스 링 3:1 확보)                               |
+| `destructive-foreground`                                                                                                                                                                    | 추가                 | shadcn v3 이름, 채운 삭제 버튼 글자색                                           |
+| `chart-1`–`chart-5`                                                                                                                                                                         | 같은 이름            | 차트는 테마별로 같은 색 계열을 고름: 수입 초록, 지출 주황, 투자 파랑 (`SERIES`) |
+| `--radius` (0.625rem)                                                                                                                                                                       | `radius.sm/md/lg/xl` | 10px 하나에서 계산                                                              |
+| —                                                                                                                                                                                           | `gain`, `loss`       | 수익 빨강 / 손실 파랑, 두 테마 모두 4.5:1 이상                                  |
+
+컴포넌트 이름과 variant도 shadcn을 따릅니다. `Button`(default, secondary, outline, ghost, destructive, link / sm, default, lg, icon), `Card`(+Header, Title, Description, Content, Footer), `Input`은 `Field`에 포함, `Label`, `Switch`, `Tabs`, `Badge`, `Separator`, `Sheet`, `Alert`, `Skeleton`, `Table`, `Empty`. shadcn처럼 Card, Table, List 계열은 한 파일에 둡니다.
+
+나중에 NativeWind + react-native-reusables로 옮기기 쉽게 만들었습니다. 토큰 이름이 같으니 `tokens.ts`가 그대로 CSS 변수가 되고, 프리미티브의 props와 variant 이름이 reusables와 같아서 화면 코드는 거의 바꾸지 않아도 됩니다.
+
+## 알려진 한계
+
+- 시세는 비공식 경로라 보장되지 않습니다. 웹 미리보기는 CORS로 시세 요청이 막혀서 마지막 가격 또는 직접 입력 가격을 씁니다.
+- 국내 종목 목록은 앱에 들어 있는 사본이라 새로 상장한 종목은 목록을 다시 만들기 전까지 검색되지 않습니다(코드 직접 입력으로는 추가 가능). 국내 종목의 영문 이름은 공개 출처가 없어 대형주 몇 개만 별명으로 넣었습니다. ETN, ELW, 신주인수권처럼 주식·ETF가 아닌 상품은 넣지 않았습니다.
+- 목록에 없는 해외 종목을 한글로 찾을 수는 없습니다(티커나 영문 이름으로 찾음). 웹 미리보기는 CORS 때문에 Yahoo 검색과 시세 확인이 막혀서 기기 안 목록만 쓰고, 직접 입력한 코드는 확인 없이 이름·가격을 넣어 추가합니다.
+- 날짜 고르기는 iOS 달력(인라인), Android 시스템 대화상자, 웹 `<input type="date">`입니다. Android는 이 작업에서 실기기/에뮬레이터로 확인하지 않았습니다.
+- 원화와 달러 종목만 지원합니다. 배당 재투자, 세금, 수수료는 계산하지 않습니다.
+- 예측은 같은 수익률이 매년 유지된다는 단순 가정입니다.
+- 기록 행을 밀어서 지우는 동작은 없습니다. 복사와 삭제는 행 옆 "더보기" 버튼에 있습니다.
+- 카드 문자는 붙여넣기만 됩니다(클립보드를 자동으로 읽지 않음). 문자 형식은 카드사마다 달라서 못 읽는 문자가 있을 수 있습니다.
+- 웹 미리보기에서 기록 탭과 기록 폼을 처음 열 때 코드 조각을 받느라 0.4–0.8초 걸립니다(두 번째부터 약 50ms).
+- iOS 달 머리글은 버튼으로만 읽힙니다(웹은 `<h2>` 안의 버튼). Android의 떠 있는 기록 추가 버튼 위치는 기기에서 확인하지 않았습니다.
+- 백업, 내보내기, 여러 기기 동기화가 없습니다.
+- 앱 아이콘과 스플래시는 아직 Expo 템플릿 이미지입니다.

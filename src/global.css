@@ -1,9 +1,31 @@
-:root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+/* Web only. Colors come from the tokens via CSS variables (see src/ui/use-web-css-variables.ts). */
+
+html,
+body {
+  background-color: var(--background);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* One visible focus ring for every focusable element, drawn in the `ring` token. */
+:focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* A Field draws the ring around its whole box (src/ui/field.tsx), so the bare input does not.
+   A date input (src/ui/date-field.web.tsx) is its own box and keeps the ring. */
+input:not([type='date']):focus-visible,
+textarea:focus-visible {
+  outline: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

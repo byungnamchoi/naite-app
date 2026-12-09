@@ -1,0 +1,896 @@
+// Every user-facing string. Screens import `ko` and never inline Korean copy.
+// Keyed tables use `satisfies Record<Key, string>` so a new key without a label fails to compile.
+
+import type { LegalDocKey } from '@/config/legal';
+import type { AmountError, Operator } from '@/domain/amount-expr';
+import type { PeriodType } from '@/domain/filter';
+import type { Scenario } from '@/domain/projection';
+import type { NameError } from '@/domain/taxonomy';
+import type { BuiltinCategoryId, Currency, EntryKind, InstrumentKind, PlanKind, TagColor, TradeSide } from '@/domain/types';
+import type { PriceErrorKind } from '@/services/prices/provider';
+
+/** Long-form notices: a paragraph is a string, a bulleted list is an array of strings. */
+export type LegalBlock = string | readonly string[];
+export type LegalSection = { heading: string; body: readonly LegalBlock[] };
+export type LegalDoc = { title: string; summary: string; sections: readonly LegalSection[] };
+/** Values the notices quote, read from config and bundled data so the text never goes stale. */
+export type LegalVars = {
+  holder: string;
+  email: string;
+  listingDate: string;
+  listingSource: string;
+  listingCount: number;
+  usCount: number;
+};
+
+/** Each notice's name, the same in the footer, 정보 and the notice itself. */
+const LEGAL_TITLES = {
+  terms: '이용약관',
+  privacy: '개인정보 처리방침',
+  investing: '투자 유의사항',
+  data: '시세·데이터 안내',
+  trademarks: '상표 안내',
+} satisfies Record<LegalDocKey, string>;
+
+/** Said the same way on 미래 and in 투자 유의사항. */
+const NO_GUARANTEE = '과거 수익률과 앱이 보여 주는 예상 금액은 미래의 결과를 보장하지 않아요.';
+
+export const ko = {
+  appName: '나이테',
+  tabs: { home: '홈', ledger: '기록', invest: '투자', future: '미래', nav: '주요 메뉴' },
+
+  common: {
+    save: '저장',
+    cancel: '취소',
+    close: '닫기',
+    delete: '삭제',
+    edit: '수정',
+    add: '추가',
+    confirm: '확인',
+    done: '완료',
+    record: '기록',
+    today: '오늘',
+    won: '원',
+    showTable: '표로 보기',
+    hideTable: '표 닫기',
+    hiddenAmount: '숨긴 금액',
+    settings: '설정',
+    refresh: '시세 새로고침',
+    month: '월',
+    decrease: (what: string) => `${what} 줄이기`,
+    increase: (what: string) => `${what} 늘리기`,
+    undo: '되돌리기',
+    expand: '펼치기',
+    collapse: '접기',
+    more: '더보기',
+    create: '만들기',
+    count: (n: number) => `${n.toLocaleString('ko-KR')}건`,
+    discardConfirm: '쓰던 내용이 있어요. 저장하지 않고 닫을까요?',
+    discard: '닫기',
+  },
+
+  money: {
+    plus: '플러스',
+    minus: '마이너스',
+    gain: '수익',
+    loss: '손실',
+    noChange: '변동 없음',
+    percent: (v: string) => `${v}퍼센트`,
+  },
+
+  /**
+   * What the numbers mean, the one place for it: the 설명 buttons beside them read this.
+   * Written from src/domain (cashflow, portfolio, projection); change both together.
+   */
+  glossary: {
+    netWorth: {
+      term: '순자산',
+      body: [
+        '현금과 투자 자산의 평가 금액을 더한 값이에요.',
+        '현금은 시작 현금에 지금까지의 수입을 더하고, 지출과 매수 금액을 빼고, 매도 금액을 더해서 계산해요. 대출이나 카드값처럼 앱에 기록하지 않은 것은 들어가지 않아요.',
+      ],
+    },
+    unrealized: {
+      term: '평가 손익',
+      body: [
+        '지금 갖고 있는 종목을 최근 가격으로 계산한 금액에서, 그 수량을 사는 데 든 금액(평균 단가 × 수량)을 뺀 값이에요.',
+        '해외 종목은 지금 환율로 원화로 바꾸고, 산 금액은 살 때의 환율로 계산해요. 팔기 전까지는 확정된 돈이 아니라 가격에 따라 계속 바뀌어요. 가격을 모르는 종목은 평균 단가로 계산해서 0원이에요.',
+      ],
+    },
+    realized: {
+      term: '실현 손익',
+      body: [
+        '이미 판 수량에서 확정된 수익이나 손실이에요. 판 수량 × (판 가격 − 평균 단가)로 계산해요.',
+        '해외 종목은 판 날의 환율로 원화로 바꿔요. 세금과 수수료는 빼지 않았어요.',
+      ],
+    },
+    avgCost: {
+      term: '평균 단가',
+      body: [
+        '한 주를 평균 얼마에 샀는지예요. 살 때마다 (그동안 산 금액 + 이번에 산 금액) ÷ 전체 수량으로 다시 계산해요.',
+        '팔 때는 바뀌지 않아요. 모두 팔면 0이 되고, 다시 사면 새로 계산해요.',
+      ],
+    },
+    leftover: {
+      term: '남은 돈',
+      body: [
+        '그달의 수입에서 지출과 투자에 넣은 돈을 뺀 값이에요. 투자에 넣은 돈은 그달 매수 금액에서 매도 금액을 뺀 값이에요.',
+        '마이너스면 그달 들어온 돈보다 더 썼거나 더 투자했다는 뜻이에요.',
+      ],
+    },
+    range: {
+      term: '예상 자산의 범위',
+      body: [
+        '입력한 연 수익률보다 3%p 낮게(보수적), 3%p 높게(낙관적) 잡아 같은 방식으로 계산한 금액이에요.',
+        '실제 결과가 이 범위 안에 든다는 뜻은 아니에요. 수익률이 바뀌면 결과가 얼마나 달라지는지 보여 주는 참고값이에요.',
+      ],
+    },
+  } satisfies Record<string, { term: string; body: readonly string[] }>,
+  explain: {
+    button: (term: string) => `${term} 설명`,
+    close: '닫기',
+  },
+
+  /** The − value + controls: what a typed value turned into, and the units shown beside it. */
+  stepper: {
+    clamped: (min: string, max: string) => `${min}에서 ${max} 사이로 맞췄어요.`,
+    empty: '비어 있어서 원래 값으로 되돌렸어요.',
+    invalid: '숫자로 읽을 수 없어서 원래 값으로 되돌렸어요.',
+    sign: '부호 바꾸기',
+    unit: { won: '원', percent: '%', years: '년', yearEnd: '년 말' },
+  },
+
+  entryKind: { income: '수입', expense: '지출', trade: '투자' } satisfies Record<EntryKind, string>,
+  /** Default names of the built-in categories. Once stored, a name belongs to the user (they can rename it). */
+  builtinCategory: {
+    'income.salary': '월급',
+    'income.side': '부수입',
+    'income.dividend': '배당·이자',
+    'income.other': '기타 수입',
+    'expense.food': '식비',
+    'expense.housing': '주거·통신',
+    'expense.transport': '교통',
+    'expense.shopping': '쇼핑',
+    'expense.leisure': '여가',
+    'expense.health': '의료',
+    'expense.education': '교육',
+    'expense.other': '기타',
+  } satisfies Record<BuiltinCategoryId, string>,
+  tagColor: {
+    gray: '회색',
+    red: '빨강',
+    orange: '주황',
+    amber: '노랑',
+    green: '초록',
+    teal: '청록',
+    blue: '파랑',
+    violet: '보라',
+    pink: '분홍',
+  } satisfies Record<TagColor, string>,
+  nameError: {
+    empty: '이름을 입력해 주세요.',
+    tooLong: '20자까지 쓸 수 있어요. 조금 줄여 주세요.',
+    duplicate: '같은 이름이 이미 있어요. 다른 이름을 써 주세요.',
+  } satisfies Record<NameError, string>,
+  tradeSide: { buy: '매수', sell: '매도' } satisfies Record<TradeSide, string>,
+  planKind: { invest: '적립식 투자', income: '정기 수입', expense: '고정 지출' } satisfies Record<PlanKind, string>,
+  instrumentKind: { stock: '주식', etf: 'ETF' } satisfies Record<InstrumentKind, string>,
+  market: { KRW: '국내', USD: '해외' } satisfies Record<Currency, string>,
+  scenario: { low: '보수적', base: '기본', high: '낙관적' } satisfies Record<Scenario, string>,
+  /** Shown with the quote's time ("최근 시세 · 12/8 15:30"). Quotes can be delayed, so never call them real-time. */
+  quoteSource: { live: '최근 시세', manual: '직접 입력', trade: '거래 환율' },
+  priceError: {
+    invalid_symbol: '종목 코드 형식이 올바르지 않아요.',
+    network: '시세 서버에 연결하지 못했어요.',
+    timeout: '시세 응답이 늦어 중단했어요.',
+    not_found: '그 코드로 찾은 종목이 없어요.',
+    unsupported: '원화·달러 종목만 지원해요.',
+    bad_response: '시세 응답을 확인할 수 없어 무시했어요.',
+  } satisfies Record<PriceErrorKind, string>,
+
+  home: {
+    title: '홈',
+    netWorth: '순자산',
+    cash: '현금',
+    investments: '투자 자산',
+    totalPnl: '평가 손익',
+    asOf: (t: string) => `${t} 시세 기준`,
+    thisMonth: '이번 달 현금 흐름',
+    income: '수입',
+    expense: '지출',
+    invested: '투자',
+    leftover: '남은 돈',
+    flowTitle: '최근 6개월 현금 흐름',
+    flowSummary: (months: string) => `최근 6개월 수입과 지출, 투자 막대 그래프. ${months}`,
+    allocation: '자산 배분',
+    allocationSummary: (parts: string) => `투자 자산 배분. ${parts}`,
+    due: '이번 달 기록할 항목',
+    dueEmpty: '이번 달 정기 항목을 모두 기록했어요.',
+    dueDay: (day: string) => `${day} 예정`,
+    dueOverdue: (day: string) => `${day} · 기록 대기`,
+    recordInvest: '확인 후 기록',
+    recorded: (name: string) => `${name}을(를) 기록했어요.`,
+    hideAmounts: '금액 숨기기',
+    hideAmountsHint: '화면의 모든 금액을 가려요',
+  },
+
+  /** The first-run guide on 홈 (src/domain/onboarding.ts). */
+  guide: {
+    title: '나이테 시작하기',
+    body: '세 단계로 시작해요. 어느 단계든 건너뛸 수 있고, 나중에 설정과 투자 탭에서 언제든 바꿀 수 있어요.',
+    start: '시작하기',
+    step: (n: number, total: number) => `${n}/${total} 단계`,
+    next: '다음',
+    skip: '건너뛰기',
+    dismiss: '안내 닫기',
+    sample: '샘플 데이터로 둘러보기',
+    sampleHint: '12개월 치 예시 기록이 들어가요. 설정의 "모든 데이터 삭제"로 언제든 지울 수 있어요.',
+    cash: {
+      title: '시작 현금',
+      body: '지금 통장에 있는 돈을 넣어 주세요. 현금 잔액은 여기서 시작해 수입을 더하고 지출과 투자를 빼서 계산해요.',
+      save: '저장하고 다음',
+    },
+    instrument: {
+      title: '첫 종목',
+      body: '갖고 있거나 사려는 주식·ETF를 하나 추가해 보세요. 추가하면 다음 단계로 넘어가요.',
+      action: '종목 추가',
+    },
+    plan: {
+      title: '첫 정기 항목',
+      body: '월급, 월세, 매달 하는 적립식 투자처럼 매달 반복되는 것을 하나 만들어 보세요. 그날이 되면 홈에서 한 번에 기록할 수 있어요.',
+      action: '정기 항목 추가',
+    },
+  },
+
+  ledger: {
+    title: '기록',
+    add: '기록 추가',
+    emptyTitle: '아직 기록이 없어요',
+    empty: '아래 ‘기록 추가’를 눌러 첫 수입이나 지출을 남겨 보세요. 금액부터 바로 입력할 수 있어요.',
+    fromPlan: '정기',
+    /** Visible text first (label in name), then the amount with its direction: "410,000원 지출". */
+    rowLabel: (visible: string[], amount: string, direction: string) => `${visible.join(', ')}, ${amount} ${direction}`,
+    rowLabelHidden: (visible: string[], hidden: string) => `${visible.join(', ')}, ${hidden}`,
+    rowMore: (title: string) => `${title} 더보기`,
+    copy: '복사해서 새 기록',
+    deleted: '기록을 지웠어요.',
+    view: '보기',
+    views: { list: '목록', calendar: '달력' },
+    search: '검색',
+    searchLabel: '기록 검색',
+    searchPlaceholder: '메모, 분류, 태그, 종목 이름',
+    filter: '필터',
+    filterCount: (n: number) => `필터 ${n}`,
+    brief: '간략히',
+    briefHint: '달마다 합계만 보여 줘요',
+    /** Month header: what stays visible when the month is folded. */
+    monthLabel: (month: string, count: string) => `${month}, ${count}`,
+    filtered: '찾은 기록 기준',
+    parts: { income: '수입', expense: '지출', invested: '투자', leftover: '남은 돈' },
+    dayTotal: '하루 합계',
+    resultTitle: (n: number) => `찾은 기록 ${n}건`,
+    noResultsTitle: '조건에 맞는 기록이 없어요',
+    noResults: '검색어를 줄이거나 필터를 하나씩 빼 보세요.',
+    clearAll: '모두 지우기',
+    removeChip: (label: string) => `${label} 조건 빼기`,
+    searchChip: (q: string) => `‘${q}’`,
+    kinds: '종류',
+    period: '기간',
+    periods: { thisMonth: '이번 달', lastMonth: '지난 달', thisYear: '올해', custom: '날짜 고르기' } satisfies Record<PeriodType, string>,
+    allPeriods: '전체',
+    from: '시작 날짜',
+    to: '끝 날짜',
+    customChip: (from: string, to: string) => `${from} ~ ${to}`,
+    categories: '분류',
+    tags: '태그',
+    noTags: '아직 태그가 없어요.',
+    closeFilter: '필터 접기',
+    showResults: (n: number) => `${n}건 보기`,
+  },
+
+  calendar: {
+    prev: '이전 달',
+    next: '다음 달',
+    weekdays: ['일', '월', '화', '수', '목', '금', '토'],
+    weekdayNames: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
+    dayName: (month: number, day: number, weekday: string) => `${month}월 ${day}일 ${weekday}`,
+    /** One-letter marks in the day cells; the legend spells them out. */
+    mark: { income: '입', expense: '출', invested: '투' },
+    legend: '입 수입 · 출 지출 · 투 투자 (금액은 천·만 단위로 줄여 보여요)',
+    grid: (month: string) => `${month} 달력`,
+    today: '오늘',
+    count: (n: number) => `기록 ${n}건`,
+    noEntries: '기록 없음',
+    dayEmpty: '이 날은 기록이 없어요. 아래 버튼으로 이 날짜의 기록을 남길 수 있어요.',
+    recordOnDay: '이 날짜로 기록',
+  },
+
+  toast: {
+    region: '알림',
+  },
+
+  manage: {
+    title: '분류·태그·즐겨찾기',
+    open: '분류·태그·즐겨찾기 관리',
+    openHint: '분류 이름과 순서, 태그 색, 즐겨찾기를 바꿔요',
+    sections: { categories: '분류', tags: '태그', favorites: '즐겨찾기' },
+    expense: '지출 분류',
+    income: '수입 분류',
+    hidden: '숨김',
+    inUse: (n: number) => `기록 ${n}건`,
+    moveUp: (name: string) => `${name} 위로`,
+    moveDown: (name: string) => `${name} 아래로`,
+    edit: (name: string) => `${name} 고치기`,
+    name: '이름',
+    color: '색',
+    hide: '새 기록에서 숨기기',
+    hideHint: '숨긴 분류는 새 기록에서 고를 수 없지만, 지난 기록과 합계에는 그대로 보여요.',
+    lastVisible: '분류가 하나는 보여야 해서 숨길 수 없어요.',
+    deleteCategory: '분류 지우기',
+    categoryDeleted: (name: string) => `‘${name}’ 분류를 지웠어요.`,
+    added: (name: string) => `‘${name}’을(를) 추가했어요.`,
+    cannotDelete: '이미 쓰고 있거나 기본 분류라서 지울 수 없어요. 대신 숨길 수 있어요.',
+    newCategory: '새 분류',
+    newTag: '새 태그',
+    newPlaceholder: '예: 카페, 회사, 여행',
+    deleteTag: '태그 지우기',
+    tagDeleteConfirm: (name: string, n: number) => `‘${name}’ 태그를 지울까요? 기록 ${n}건에서 이 태그가 빠져요.`,
+    tagDeleted: (name: string, n: number) =>
+      n > 0 ? `‘${name}’ 태그를 지웠어요. 기록 ${n}건에서 빠졌어요.` : `‘${name}’ 태그를 지웠어요.`,
+    tagsEmpty: '아직 태그가 없어요. 위에서 만들거나, 기록을 쓰면서 바로 만들 수 있어요.',
+    deleteFavorite: '즐겨찾기 지우기',
+    favoriteDeleted: (name: string) => `‘${name}’ 즐겨찾기를 지웠어요.`,
+    favoritesEmpty: '저장한 즐겨찾기가 없어요. 기록을 쓰다가 ‘더 입력하기’에서 즐겨찾기로 저장할 수 있어요.',
+  },
+
+  dateField: {
+    hint: '두 번 탭하면 달력이 열려요.',
+    open: '달력 열기',
+    close: '달력 닫기',
+    yesterday: '어제',
+    quickPicks: '빠른 선택',
+  },
+
+  entryForm: {
+    newTitle: '새 기록',
+    editTitle: '기록 수정',
+    kind: '종류',
+    amount: '금액',
+    amountError: '1원 이상, 1조 원 이하로 입력해 주세요.',
+    calcError: {
+      empty: '금액을 입력해 주세요.',
+      invalid: '숫자와 + − × ÷ 기호만 쓸 수 있어요.',
+      incomplete: '식이 끝나지 않았어요. 마지막 숫자를 입력해 주세요.',
+      divideByZero: '0으로 나눌 수 없어요. 식을 고쳐 주세요.',
+      negative: '계산 결과가 0원보다 작아요. 식을 고쳐 주세요.',
+    } satisfies Record<AmountError, string>,
+    operators: '계산 기호',
+    operator: { '+': '더하기', '−': '빼기', '×': '곱하기', '÷': '나누기' } satisfies Record<Operator, string>,
+    equals: '계산하기',
+    result: (won: string) => `= ${won}`,
+    resultSpoken: (won: string) => `계산 결과 ${won}`,
+    newCategory: '새 분류',
+    newCategoryName: '새 분류 이름',
+    tags: '태그',
+    newTag: '새 태그',
+    newTagName: '새 태그 이름',
+    created: (name: string) => `‘${name}’을(를) 만들고 골랐어요.`,
+    more: '더 입력하기',
+    moreHint: '메모, 태그, 카드 문자, 즐겨찾기 저장',
+    favorites: '즐겨찾기',
+    favoriteApplied: (name: string) => `‘${name}’ 내용으로 채웠어요. 확인하고 저장하세요.`,
+    saveFavorite: '즐겨찾기로 저장',
+    favoriteName: '즐겨찾기 이름',
+    favoriteSaved: (name: string) => `‘${name}’ 즐겨찾기를 저장했어요. 다음부터 새 기록 맨 위에서 한 번에 채울 수 있어요.`,
+    favoriteOnlyCash: '즐겨찾기는 수입과 지출만 저장할 수 있어요.',
+    suggestions: '전에 쓴 메모',
+    suggestion: (memo: string, category: string, amount: string) => `${memo}, ${category}, ${amount}`,
+    suggestionApplied: (memo: string) => `‘${memo}’ 기록의 분류, 태그, 금액을 채웠어요.`,
+    sms: '카드 문자로 채우기',
+    smsField: '카드 결제 문자',
+    smsHint: '받은 결제 문자를 복사해 여기에 붙여 넣으세요. 문자 내용은 저장하지 않아요.',
+    smsRead: '읽어서 채우기',
+    smsFilled: (amount: string, merchant: string | null) =>
+      merchant ? `${amount}, ‘${merchant}’를 채웠어요. 분류를 고르고 저장하세요.` : `${amount}을 채웠어요. 분류를 고르고 저장하세요.`,
+    smsCancelled: (amount: string) => `${amount} 결제 취소 문자예요. 지출로 넣지 않았어요. 원래 결제를 기록했다면 그 기록을 지워 주세요.`,
+    smsFailed: '이 문자에서 결제 금액을 찾지 못했어요. 입력한 내용은 그대로예요. 금액을 직접 입력해 주세요.',
+    saveAndNext: '저장 후 계속',
+    copy: '복사',
+    copyHint: '같은 내용으로 오늘 날짜의 새 기록을 열어요',
+    savedNext: '저장했어요. 다음 기록을 입력하세요.',
+    dateError: '날짜를 골라 주세요.',
+    futureDateError: '오늘 이후 날짜로는 기록할 수 없어요.',
+    category: '분류',
+    date: '날짜',
+    memo: '메모',
+    memoPlaceholder: '선택 입력',
+    instrument: '종목',
+    noInstruments: '먼저 투자 탭에서 종목을 추가해 주세요.',
+    side: '매수/매도',
+    quantity: '수량',
+    quantityError: '0보다 큰 수량을 입력해 주세요.',
+    sellTooMuch: (held: string) => `보유 수량(${held})보다 많이 팔 수 없어요.`,
+    price: '1주 가격',
+    priceError: '0보다 큰 가격을 입력해 주세요.',
+    fx: '환율 (원/달러)',
+    fxError: '환율을 확인해 주세요.',
+    total: '합계',
+    deleteConfirm: '이 기록을 삭제할까요?',
+    planNote: '정기 계획에서 만든 기록이에요. 삭제하면 이번 달 기록할 항목에 다시 나타나요.',
+    planDraftNote: '정기 계획과 오늘 가격으로 채웠어요. 저장 전에 고칠 수 있어요.',
+  },
+
+  invest: {
+    title: '투자',
+    value: '평가 금액',
+    pnl: '평가 손익',
+    realized: '실현 손익',
+    holdings: '보유 종목',
+    addInstrument: '종목 추가',
+    empty: '보유 종목이 없어요. 종목을 추가하고 매수를 기록해 보세요.',
+    quantity: '수량',
+    avgCost: '평균 단가',
+    price: '현재가',
+    noPrice: '시세 없음 · 평균 단가로 계산',
+    priceMeta: (source: string, at: string) => `${source} · ${at}`,
+    setPrice: '가격 입력',
+    trade: '매매 기록',
+    notHeld: '보유 없음',
+    refreshing: '시세를 불러오는 중…',
+    refreshed: (ok: number, at: string) => `${ok}개 시세를 ${at}에 갱신했어요.`,
+    refreshFailed: (reason: string) => `${reason} 마지막으로 알려진 가격을 보여드려요.`,
+    fx: (rate: string, source: string) => `환율 ${rate}원 · ${source}`,
+    plans: '정기 계획',
+    plansHint: '매달 할 일을 정해 두면 홈에서 한 번에 기록할 수 있어요.',
+    addPlan: '계획 추가',
+    plansEmpty: '아직 정기 계획이 없어요.',
+    planDay: (d: number) => `매월 ${d}일`,
+    paused: '일시정지',
+    remove: '종목 삭제',
+    removeBlocked: '거래 기록이나 정기 계획이 있는 종목은 삭제할 수 없어요.',
+    removeConfirm: (name: string) => `${name}을(를) 종목 목록에서 삭제할까요?`,
+    removeDone: (name: string) => `${name}을(를) 목록에서 삭제했어요.`,
+    openHint: '보유 현황, 최근 거래, 가격 입력',
+  },
+
+  /** Choosing the instrument in a trade or a plan (src/features/instruments/instrument-picker.tsx). */
+  picker: {
+    find: '종목 찾기',
+    findOther: '다른 종목 찾기',
+    findHint: '국내·해외 종목 전체에서 찾아요',
+    none: '아직 추가한 종목이 없어요. 찾아서 고르면 목록에도 추가돼요.',
+    picked: (name: string) => `${name}을(를) 골랐어요.`,
+    quoteLoading: '시세를 불러오는 중…',
+    quoteFailed: '시세를 불러오지 못했어요. 가격을 직접 입력해 주세요.',
+  },
+
+  /** One instrument's sheet, opened from its row on 투자. */
+  holding: {
+    summary: '보유 현황',
+    value: '평가 금액',
+    quantity: '수량',
+    avgCost: '평균 단가',
+    price: '현재가',
+    realized: '이 종목의 실현 손익',
+    actions: '이 종목으로 할 일',
+    trades: '최근 거래',
+    tradesEmpty: '아직 이 종목의 거래 기록이 없어요.',
+    tradesMore: (n: number) => `최근 ${n}건만 보여요. 전체는 기록 탭에서 검색해 보세요.`,
+    tradeLine: (side: string, qty: string, price: string) => `${side} ${qty}주 · ${price}`,
+    removeSection: '목록에서 삭제',
+  },
+
+  instrumentForm: {
+    title: '종목 추가',
+    search: '종목 검색',
+    searchPlaceholder: '예: 삼성전자, ㅅㅅㅈㅈ, 005930, VOO, 애플',
+    searchHint: '국내 주식·ETF는 이름·초성·코드로 기기 안 목록에서 찾고, 영문·티커는 해외 시세 서버에서도 찾아요.',
+    results: '검색 결과',
+    resultsCount: (n: number) => `검색 결과 ${n}개`,
+    noResultsTitle: (q: string) => `‘${q}’에 맞는 종목이 없어요`,
+    noResultsHint:
+      '국내 종목은 이름·초성·6자리 코드(예: 삼성전자, ㅅㅅㅈㅈ, 005930), 해외 종목은 티커나 영문 이름(예: VOO, Apple)으로 찾아 보세요. 목록에 없으면 코드를 직접 입력해 추가할 수 있어요.',
+    searching: '해외 종목 찾는 중…',
+    added: '추가됨',
+    addedMessage: (name: string) => `${name}을(를) 추가했어요.`,
+    popular: '인기 종목',
+    remoteFailed: '해외 시세 서버 검색을 지금 쓸 수 없어 기기 안 목록에서만 찾았어요.',
+    listingDate: (date: string) => `국내 종목 목록 기준일 ${date}`,
+    direct: '코드 직접 입력',
+    directMore: '찾는 종목이 없나요? 코드 직접 입력',
+    pickTitle: '종목 찾기',
+    pickHint: '고른 종목은 목록에 추가되고, 쓰던 기록에 바로 들어가요.',
+    pick: '선택',
+    directTitle: '코드로 추가',
+    directCode: '종목 코드',
+    directHint: '국내는 6자리 코드(코스피·코스닥은 자동으로 구분), 해외는 티커(예: VOO)예요. 시세를 불러와 확인한 뒤 추가해요.',
+    directSubmit: '확인하고 추가',
+    directChecking: '확인 중…',
+    directFormatError: '코드 형식을 확인해 주세요. 예: 005930, VOO',
+    backToSearch: '검색으로 돌아가기',
+    manualTitle: (symbol: string) => `‘${symbol}’ 직접 추가`,
+    manualHint: '이름과 통화를 정하면 추가하고, 가격도 지금 넣거나 나중에 넣을 수 있어요.',
+    name: '이름',
+    currency: '통화',
+    kind: '종류',
+    price: (unit: string) => `현재 가격 (${unit}, 선택)`,
+    nameError: '이름을 입력해 주세요.',
+  },
+
+  quoteForm: {
+    title: '가격 직접 입력',
+    hint: '시세를 불러올 수 없을 때 쓰는 가격이에요. 다음에 시세를 새로 받아 오면 그 가격으로 바뀌어요.',
+    price: (unit: string) => `현재 가격 (${unit})`,
+    current: (source: string, at: string) => `지금 쓰는 가격: ${source} · ${at}`,
+  },
+
+  planForm: {
+    newTitle: '정기 계획 추가',
+    editTitle: '정기 계획 수정',
+    kind: '종류',
+    day: '매월 기록일',
+    dayError: '1일부터 31일 사이로 정해 주세요.',
+    dayHint: '그 달에 없는 날(예: 31일)은 말일에 기록해요.',
+    dayValue: (d: number) => `${d}일`,
+    amount: '매달 금액',
+    instrument: '종목',
+    category: '분류',
+    active: '사용',
+    activeHint: '끄면 홈의 이번 달 기록할 항목에 나타나지 않아요',
+    investHint: '기록할 때 그날 가격과 환율로 수량을 계산하고, 저장 전에 고칠 수 있어요.',
+    delete: '계획 삭제',
+    deleteConfirm: '이 정기 계획을 삭제할까요? 이미 남긴 기록은 그대로예요.',
+  },
+
+  future: {
+    title: '미래',
+    disclaimer: `입력한 수익률이 매년 똑같이 유지된다고 가정한 단순 계산이에요. ${NO_GUARANTEE}`,
+    disclaimerLink: '투자 유의사항 보기',
+    assumptions: '가정',
+    returnPct: '연 수익률',
+    monthly: '매달 투자',
+    monthlyFromPlans: '정기 계획 합계',
+    monthlyCustom: '직접 정함',
+    resetMonthly: '계획 합계로 되돌리기',
+    years: '기간',
+    yearsValue: (y: number) => `${y}년`,
+    base: '시작 금액',
+    baseNetWorth: '순자산',
+    baseInvestments: '투자 자산만',
+    chart: '예상 자산',
+    legendBase: '예상 자산 (기본)',
+    legendRange: (pct: number) => `범위 ±${pct}%p`,
+    chartSummary: (year: number, low: string, base: string, high: string) =>
+      `${year}년 말 예상 자산: 보수적 ${low}, 기본 ${base}, 낙관적 ${high}.`,
+    lookup: '몇 년도에 얼마?',
+    lookupYear: '연도',
+    lookupYearValue: (y: number) => `${y}년 말`,
+    total: '예상 자산',
+    principal: '넣은 돈',
+    gains: '불어난 돈',
+    range: (low: string, high: string) => `범위 ${low} ~ ${high}`,
+    table: '연도별 예상',
+    tableYear: '연도',
+  },
+
+  settings: {
+    title: '설정',
+    recording: '기록 도우미',
+    recordingHint: '분류 이름과 순서, 태그, 즐겨찾기를 바꿀 수 있어요.',
+    openingCash: '시작 현금',
+    openingCashError: '0원 이상, 10조 원 이하로 입력해 주세요.',
+    openingCashHint: '기록을 시작한 날 갖고 있던 현금. 현금 잔액은 여기에 수입을 더하고 지출과 투자를 빼서 계산해요.',
+    security: '보안',
+    appLock: '앱 잠금',
+    appLockHint: '앱을 열거나 다시 돌아올 때 Face ID·지문·기기 암호로 확인해요',
+    appLockUnavailable: '이 기기에는 생체 인증이나 기기 암호가 설정되어 있지 않아요.',
+    encrypted: '기록은 이 기기 안에만 암호화해서 저장돼요.',
+    notEncryptedWeb: '웹 미리보기에서는 브라우저 저장소에 암호화 없이 저장돼요.',
+    data: '데이터',
+    loadSample: '샘플 데이터 넣기',
+    loadSampleConfirm: '지금 기록을 모두 지우고 샘플 데이터로 바꿀까요?',
+    clearAll: '모든 데이터 삭제',
+    clearAllConfirm: '기록, 종목, 계획, 설정을 모두 지울까요? 되돌릴 수 없어요.',
+    dropped: (n: number) => `손상된 항목 ${n}개를 건너뛰고 불러왔어요.`,
+    about:
+      '시세와 해외 종목 검색은 Yahoo Finance 비공식 경로를 써요. 종목 코드와 영문·숫자 검색어만 보내고, 기록은 기기 밖으로 나가지 않아요.',
+    info: '정보',
+    infoOpen: '약관, 개인정보 처리방침, 앱 정보',
+    infoHint: '이용약관, 개인정보 처리방침, 투자 유의사항, 오픈소스 라이선스, 버전, 문의',
+  },
+
+  footer: {
+    notice: '나이테는 기록과 계산을 돕는 도구이며, 투자 권유나 자문이 아니에요.',
+    links: '약관과 문의',
+  },
+
+  about: {
+    title: '정보',
+    app: '앱 정보',
+    version: '버전',
+    docs: '약관과 안내',
+    licenses: '오픈소스 라이선스',
+    contact: '이슈·문의',
+  },
+
+  contact: {
+    title: '문의',
+    body: '버그 신고, 기능 제안, 궁금한 점을 메일로 보내 주세요.',
+    address: '메일 주소',
+    send: '메일 보내기',
+    copy: '주소 복사',
+    copied: '메일 주소를 복사했어요. 쓰시는 메일 앱에 붙여 넣어 주세요.',
+    copyFailed: '주소를 복사하지 못했어요. 위 주소를 직접 선택해서 복사해 주세요.',
+    noMailApp: '메일 앱을 열 수 없어요. 주소를 복사해서 쓰시는 메일 서비스로 보내 주세요.',
+    note: '메일에는 앱 버전과 기기 종류만 미리 적혀요. 기록 내용은 들어가지 않아요.',
+    subject: '[나이테 문의]',
+    mailVersion: '앱 버전',
+    mailPlatform: '플랫폼',
+    platform: { ios: 'iOS', android: 'Android', web: '웹', other: '기타' },
+  },
+
+  licenses: {
+    title: '오픈소스 라이선스',
+    summary: (n: number, date: string) =>
+      `나이테를 만들고 실행하는 데 쓰는 오픈소스 패키지 ${n.toLocaleString('ko-KR')}개예요. ${date}에 설치된 패키지에서 자동으로 만든 목록이에요.`,
+    byLicense: '라이선스별 개수',
+    count: (license: string, n: number) => `${license} ${n.toLocaleString('ko-KR')}개`,
+    none: '표기 없음',
+    showText: '라이선스 전문',
+    noText: '이 패키지에는 라이선스 파일이 들어 있지 않아요. 저장소에서 확인해 주세요.',
+    openRepo: '저장소 열기',
+    openRepoHint: (name: string) => `${name} 저장소를 브라우저에서 열어요`,
+  },
+
+  legal: {
+    effective: (date: string) => `시행일 ${date}`,
+    titles: LEGAL_TITLES,
+    docs: {
+      terms: (v: LegalVars): LegalDoc => ({
+        title: LEGAL_TITLES.terms,
+        summary: '나이테를 쓰기 전에 알아 두실 내용이에요.',
+        sections: [
+          {
+            heading: '서비스 내용',
+            body: [
+              '나이테는 수입, 지출, 투자 기록을 이 기기에 저장하고, 그 기록으로 현금 흐름, 평가 금액, 예상 자산을 계산해 보여 주는 개인용 기록 도구예요.',
+              '은행이나 증권 계좌와 연결하지 않고, 송금이나 주식 주문 같은 금융 거래 기능은 없어요. 회원 가입도 없어요.',
+            ],
+          },
+          {
+            heading: '기록과 백업은 직접 관리해요',
+            body: [
+              '기록은 이 기기 안에만 저장되고, 나이테가 서버에 따로 보관하지 않아요.',
+              [
+                '앱에는 백업이나 내보내기 기능이 없어요.',
+                '기기를 잃어버리거나, 앱을 지우거나, 설정에서 ‘모든 데이터 삭제’를 하면 기록을 되살릴 수 없어요.',
+                '기록이 정확한지, 잃어버리지 않도록 어떻게 보관할지는 이용자가 직접 챙겨 주세요.',
+              ],
+            ],
+          },
+          {
+            heading: '보증하지 않는 것',
+            body: [
+              '나이테는 지금 모습 그대로 제공돼요. 계산 결과, 시세, 종목 정보가 정확하거나 빠짐없거나 늘 쓸 수 있다고 약속하지 않아요.',
+              '시세는 다른 서비스에서 받아 오기 때문에 늦거나 틀릴 수 있고, 예고 없이 받을 수 없게 될 수도 있어요.',
+            ],
+          },
+          {
+            heading: '책임의 한계',
+            body: [
+              '법이 허용하는 범위에서, 앱을 쓰거나 쓰지 못해서 생긴 손해, 앱이 보여 준 숫자를 믿고 내린 결정으로 생긴 손해는 책임지지 않아요.',
+              '다만 고의나 중대한 과실로 생긴 손해처럼 법이 책임을 면할 수 없도록 정한 경우에는 이 조항을 적용하지 않아요.',
+            ],
+          },
+          {
+            heading: '투자 판단',
+            body: ['나이테는 투자 자문이나 투자 권유가 아니에요. 자세한 내용은 ‘투자 유의사항’에 적었어요.'],
+          },
+          {
+            heading: '오픈소스',
+            body: ['앱에 들어 있는 오픈소스 소프트웨어는 각자의 라이선스를 따라요. 목록은 ‘오픈소스 라이선스’에서 볼 수 있어요.'],
+          },
+          {
+            heading: '약관이 바뀔 때',
+            body: [
+              '약관을 바꾸면 앱 업데이트와 함께 이 화면에 새 시행일과 내용을 적어 알려요.',
+              '바뀐 약관에 동의하지 않으면 언제든 앱 사용을 멈추고 앱을 지울 수 있어요.',
+            ],
+          },
+          { heading: '문의', body: [`궁금한 점은 ${v.email}로 보내 주세요.`] },
+        ],
+      }),
+
+      privacy: (v: LegalVars): LegalDoc => ({
+        title: LEGAL_TITLES.privacy,
+        summary: '나이테는 회원 가입이 없고, 기록을 서버로 보내지 않아요. 무엇이 어디에 저장되고 무엇이 기기 밖으로 나가는지 적었어요.',
+        sections: [
+          {
+            heading: '저장하는 정보와 위치',
+            body: [
+              '앱에 입력한 수입·지출·투자 기록, 종목, 정기 계획, 분류·태그·즐겨찾기, 설정, 마지막으로 받은 시세는 이 기기 안에만 저장돼요.',
+              [
+                'iPhone과 Android에서는 기록을 AES-256-GCM으로 암호화해서 저장하고, 암호화 키는 기기의 보안 저장소(iOS 키체인, Android 키스토어로 보호되는 저장소)에 둬요.',
+                '웹 미리보기에서는 브라우저 저장소(localStorage)에 암호화하지 않고 저장해요. 설정 화면에도 그렇게 표시돼요.',
+                '저장 형식을 바꾸는 업데이트 때는 원래 기록을 같은 기기 안에 한 번 복사해 둬요(기기에서는 암호화된 그대로). 읽을 수 없는 기록은 지우지 않고 따로 옮겨 둬요.',
+                '첫 실행 안내를 어디까지 봤는지(단계 이름 하나)는 기록과 따로, 암호화하지 않고 저장해요. 기록 내용은 들어 있지 않아요.',
+              ],
+            ],
+          },
+          {
+            heading: '기기 밖으로 나가는 정보',
+            body: [
+              '시세와 종목 검색을 위해 Yahoo Finance에 다음만 보내요.',
+              [
+                '시세를 받을 종목 코드(예: 005930.KS, VOO)와 원/달러 환율 코드',
+                '종목 검색창에 영문·숫자로 입력한 검색어. 한글이 들어간 검색어는 기기 안 목록에서만 찾고 보내지 않아요.',
+              ],
+              '금액, 수량, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고, 쿠키도 보내지 않아요.',
+              '여느 인터넷 요청처럼, 요청을 받는 Yahoo 서버는 기기의 IP 주소 같은 접속 정보를 볼 수 있어요. 그 정보는 Yahoo의 정책에 따라 처리돼요.',
+            ],
+          },
+          {
+            heading: '하지 않는 것',
+            body: [
+              [
+                '회원 가입, 로그인, 계정이 없어요.',
+                '사용 통계나 분석 도구를 쓰지 않아요.',
+                '광고와 광고 추적 도구가 없어요.',
+                '기록을 다른 사람이나 회사에 팔거나 넘기지 않아요.',
+              ],
+            ],
+          },
+          {
+            heading: '앱 잠금',
+            body: [
+              '설정에서 앱 잠금을 켜면 Face ID, 지문, 기기 암호 확인을 운영체제에 맡겨요. 앱은 생체 정보를 받지 않고, 확인에 성공했는지만 받아요.',
+            ],
+          },
+          {
+            heading: '기기 백업',
+            body: [
+              '운영체제의 기기 백업(iPhone의 iCloud 백업 등)을 켜 두었다면, 앱 데이터가 그 백업에 들어갈 수 있어요. 기록은 암호화된 상태 그대로 들어가요. 이는 운영체제와 이용자의 설정을 따라요.',
+              'Android에서는 앱 데이터를 기기 백업에서 제외했어요.',
+            ],
+          },
+          {
+            heading: '보관 기간과 삭제',
+            body: [
+              '기록은 이용자가 지울 때까지 기기에 남아요.',
+              [
+                '설정의 ‘모든 데이터 삭제’는 기록, 종목, 계획, 설정과 함께 이전 형식의 백업 사본과 따로 옮겨 둔 기록까지 지워요. 앱 잠금 설정과 첫 실행 안내 상태만 남아요.',
+                '앱을 지우면 기기에 저장된 기록도 함께 지워져요.',
+                '웹 미리보기에서는 브라우저의 사이트 데이터를 지우면 함께 지워져요.',
+              ],
+            ],
+          },
+          {
+            heading: '문의하실 때',
+            body: [
+              '메일로 문의하면 보낸 분의 메일 주소와 내용은 답장하는 데에만 써요.',
+              '앱이 메일에 미리 채우는 내용은 앱 버전과 기기 종류뿐이고, 기록은 들어가지 않아요.',
+            ],
+          },
+          { heading: '개인정보 문의처', body: [`${v.holder} · ${v.email}`] },
+          { heading: '방침이 바뀔 때', body: ['이 방침을 바꾸면 앱 업데이트와 함께 이 화면에 새 시행일과 내용을 적어 알려요.'] },
+        ],
+      }),
+
+      investing: (): LegalDoc => ({
+        title: LEGAL_TITLES.investing,
+        summary: '나이테는 기록하고 계산하는 도구예요. 투자를 권하거나 조언하지 않아요.',
+        sections: [
+          {
+            heading: '투자 권유나 자문이 아니에요',
+            body: [
+              '나이테가 보여 주는 숫자와 화면은 특정 종목을 사거나 팔라는 권유도, 투자 자문도 아니에요.',
+              '종목 추가 화면의 ‘인기 종목’은 많이 찾는 종목을 빨리 고르도록 모아 둔 것이고, 추천이 아니에요.',
+            ],
+          },
+          {
+            heading: '기록과 계산 도구예요',
+            body: [
+              '평가 금액, 평가 손익, 실현 손익, 예상 자산은 입력한 기록과 받아 온 시세로 계산한 값이에요.',
+              '세금, 거래 수수료, 배당, 환전 비용은 계산에 넣지 않아서 실제 계좌의 금액과 다를 수 있어요.',
+            ],
+          },
+          {
+            heading: '판단과 결과는 본인의 몫이에요',
+            body: ['투자 판단과 그 결과에 대한 책임은 이용자 본인에게 있어요. 필요하면 금융회사나 전문가와 상담해 주세요.'],
+          },
+          {
+            heading: '과거와 예상은 미래를 보장하지 않아요',
+            body: [
+              NO_GUARANTEE,
+              '미래 탭의 예상 자산은 입력한 수익률이 매년 똑같이 유지된다고 가정한 단순 계산이에요. 보수적·낙관적 범위도 실제 결과가 그 안에 든다는 뜻이 아니에요.',
+              '투자 상품은 원금 손실이 날 수 있어요.',
+            ],
+          },
+        ],
+      }),
+
+      data: (v: LegalVars): LegalDoc => ({
+        title: LEGAL_TITLES.data,
+        summary: '시세와 종목 정보를 어디서 받아 오는지, 어떤 한계가 있는지 적었어요.',
+        sections: [
+          {
+            heading: '시세는 늦거나 틀릴 수 있어요',
+            body: [
+              '앱의 시세와 환율은 거래소에서 바로 오는 값이 아니라 다른 서비스에서 받아 온 값이에요. 늦게 반영되거나 틀릴 수 있으니 실제 거래의 근거로 쓰지 마세요.',
+              '받아 온 가격에는 ‘최근 시세’와 그 가격의 시각을, 직접 넣은 가격에는 ‘직접 입력’과 넣은 시각을 함께 보여 줘요.',
+            ],
+          },
+          {
+            heading: '시세와 환율 출처',
+            body: [
+              'Yahoo Finance에서 공식으로 공개하지 않은(비공식) 경로로 받아 와요. 나이테는 Yahoo와 제휴하지 않았고, 이 경로는 예고 없이 막히거나 바뀔 수 있어요.',
+              '원/달러 환율도 같은 곳에서 받아요(KRW=X).',
+            ],
+          },
+          {
+            heading: '시세를 받지 못하면',
+            body: [
+              [
+                '마지막으로 받은 가격이나 직접 입력한 가격을 그 시각과 함께 보여 줘요.',
+                '가격을 한 번도 받지 못한 종목은 평균 단가로 평가해요.',
+                '환율을 받지 못하면 마지막 달러 거래에 적은 환율(거래 환율)을 써요.',
+                '웹 미리보기에서는 브라우저 보안 정책(CORS) 때문에 시세를 받지 못할 수 있어요.',
+              ],
+            ],
+          },
+          {
+            heading: '국내 종목 목록',
+            body: [
+              `국내 주식·ETF ${v.listingCount.toLocaleString('ko-KR')}개의 코드와 이름은 앱에 들어 있는 목록에서 찾아요. 목록 기준일은 ${v.listingDate}이에요.`,
+              [
+                '종목 코드, 이름, 시장 구분: 한국투자증권 Open API의 공개 종목 마스터 파일(코스피, 코스닥)',
+                '정식 회사명(검색 별명): 한국거래소 KIND 상장법인 목록',
+              ],
+              '기준일 이후의 신규 상장, 상장 폐지, 이름 변경은 앱이 업데이트되기 전까지 반영되지 않아요. 목록에 없는 종목은 코드를 직접 입력해 추가할 수 있어요.',
+              `목록 파일에 적힌 출처: ${v.listingSource}`,
+            ],
+          },
+          {
+            heading: '해외 종목 목록',
+            body: [
+              `자주 찾는 미국 주식·ETF ${v.usCount}개는 한글 이름과 함께 앱에 넣어 두었어요. 그 밖의 해외 종목은 영문·숫자 검색어로 Yahoo Finance 검색에서 찾아요.`,
+            ],
+          },
+        ],
+      }),
+
+      trademarks: (): LegalDoc => ({
+        title: LEGAL_TITLES.trademarks,
+        summary: '앱에 나오는 이름과 상표는 각 소유자의 것이에요.',
+        sections: [
+          {
+            heading: '종목과 상품 이름',
+            body: [
+              '앱에 나오는 회사명, 종목 이름, ETF 상품명(예: KODEX, TIGER), 운용사와 거래소 이름은 각 소유자의 상표 또는 등록상표예요. 종목을 알아보고 기록하도록 돕는 데에만 써요.',
+            ],
+          },
+          {
+            heading: '제휴하지 않아요',
+            body: ['나이테는 이 회사들, 거래소, 시세를 받아 오는 서비스와 제휴하거나 후원·보증을 받지 않았어요.'],
+          },
+          {
+            heading: '그 밖의 상표',
+            body: [
+              'Yahoo와 Yahoo Finance는 Yahoo의 상표예요. Apple, iPhone, Face ID는 Apple Inc.의 상표이고, Android는 Google LLC의 상표예요.',
+            ],
+          },
+        ],
+      }),
+    } satisfies Record<LegalDocKey, (v: LegalVars) => LegalDoc>,
+  },
+
+  lock: {
+    title: '나이테가 잠겨 있어요',
+    body: '기록을 보려면 본인 확인이 필요해요.',
+    unlock: '잠금 해제',
+    reason: '나이테 잠금 해제',
+    failed: '확인하지 못했어요. 다시 시도해 주세요.',
+    noDeviceAuth: '기기 잠금이 꺼져 있어 앱 잠금을 해제했어요.',
+    cover: '나이테',
+  },
+};
