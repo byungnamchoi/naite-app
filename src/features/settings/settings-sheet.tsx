@@ -3,6 +3,8 @@ import { Archive, Database, Info, Lock, ShieldCheck, Tags, Trash2 } from 'lucide
 import { useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
+import { autoFxOn } from '@/domain/fx';
 import { LIMITS, parseNumberInput } from '@/domain/validate';
 import { appSourceFacts } from '@/features/legal/env';
 import { numberText } from '@/lib/number-field';
@@ -30,6 +32,7 @@ export function SettingsSheet({ close }: { close: () => void }) {
   const updateSettings = useLedger((s) => s.updateSettings);
   const loadSample = useLedger((s) => s.loadSample);
   const clearAll = useLedger((s) => s.clearAll);
+  const facts = appSourceFacts();
 
   const [cash, setCash] = useState(() => (settings.openingCashKRW > 0 ? numberText(settings.openingCashKRW, 'amount') : ''));
   const [cashError, setCashError] = useState<string | null>(null);
@@ -42,6 +45,10 @@ export function SettingsSheet({ close }: { close: () => void }) {
     updateSettings({ openingCashKRW: value });
     close();
   };
+
+  // On: rates refresh from now on, and they value dollar holdings again over a rate typed before (autoFxSince).
+  // Off: no rate request at all; the last rates stay with their day.
+  const toggleFx = (next: boolean) => updateSettings(next ? { autoFx: true, autoFxSince: new Date().toISOString() } : { autoFx: false });
 
   const toggleLock = async (next: boolean) => {
     setLockMessage(null);
@@ -84,6 +91,19 @@ export function SettingsSheet({ close }: { close: () => void }) {
         error={cashError}
       />
       <Separator />
+      {CAN.fetchFx && facts.fx ? (
+        <>
+          <Section title={ko.settings.fx} level={2}>
+            <Switch
+              label={ko.settings.autoFx}
+              description={ko.settings.autoFxHint(facts.fx.name)}
+              checked={settings.autoFx}
+              onChange={toggleFx}
+            />
+          </Section>
+          <Separator />
+        </>
+      ) : null}
       <Section title={ko.settings.security} level={2}>
         {LOCK_SUPPORTED ? (
           <Switch
@@ -98,7 +118,7 @@ export function SettingsSheet({ close }: { close: () => void }) {
         <Text tone="muted-foreground">{isEncryptedAtRest ? ko.settings.encrypted : ko.settings.notEncryptedWeb}</Text>
         <Alert
           icon={ShieldCheck}
-          description={ko.settings.about(appSourceFacts())}
+          description={ko.settings.about(facts, autoFxOn(settings, CAN.fetchFx))}
           action={<TextLink href="/legal/privacy" label={ko.legal.titles.privacy} />}
         />
       </Section>

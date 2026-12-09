@@ -18,9 +18,10 @@ import { fromBase64, toBase64 } from './bytes';
 import { categoryTotals, monthlyCashflow } from './cashflow';
 import V1_BLOB from './fixtures/ledger-v1-sample.json';
 import { NAMES } from './fixtures/names';
+import { LEDGER_VERSION } from './migrate';
 import { webCrypto as nodeCrypto } from './fixtures/webcrypto';
 import { sampleData } from './sample';
-import type { CategoryId, Entry, ISODate, LedgerData, TagId } from './types';
+import type { CategoryId, Entry, FxSnapshot, ISODate, LedgerData, TagId } from './types';
 import { parseLedgerData } from './validate';
 
 const FAST = 100_000;
@@ -57,7 +58,7 @@ function ledger(): LedgerData {
 const roundTrip = (doc: PlainBackup) => {
   const read = readBackup(backupText(doc));
   if (read.kind !== 'plain') throw new Error(read.kind);
-  return restoreData(read.doc, NAMES);
+  return restoreData(read.doc, NAMES, new Date());
 };
 
 describe('plain backup', () => {
@@ -77,7 +78,7 @@ describe('plain backup', () => {
       appVersion: '1.0.0',
       createdAt: META.createdAt,
       encrypted: false,
-      ledgerVersion: 2,
+      ledgerVersion: LEDGER_VERSION,
     });
   });
 
@@ -107,7 +108,10 @@ describe('plain backup', () => {
     expect(readBackup('날짜,금액\r\n2026-12-01,1000')).toEqual({ kind: 'problem', problem: 'not-backup' });
     expect(readBackup('{"hello":1}')).toEqual({ kind: 'problem', problem: 'not-backup' });
     expect(readBackup(text.replace('"formatVersion": 1', '"formatVersion": 2'))).toEqual({ kind: 'problem', problem: 'newer' });
-    expect(readBackup(text.replace('"ledgerVersion": 2', '"ledgerVersion": 3'))).toEqual({ kind: 'problem', problem: 'newer' });
+    expect(readBackup(text.replace(`"ledgerVersion": ${LEDGER_VERSION}`, `"ledgerVersion": ${LEDGER_VERSION + 1}`))).toEqual({
+      kind: 'problem',
+      problem: 'newer',
+    });
     expect(readBackup(text.replace('"data": {', '"data2": {'))).toEqual({ kind: 'problem', problem: 'damaged' });
     expect(readBackup(' '.repeat(50 * 1024 * 1024 + 1))).toEqual({ kind: 'problem', problem: 'too-large' });
   });
@@ -119,7 +123,7 @@ describe('encrypted backup', () => {
     const read = readBackup(text);
     if (read.kind !== 'encrypted') return read.kind === 'problem' ? read.problem : read.kind;
     const r = await decryptBackup(read.doc, pw, nodeCrypto);
-    return r.ok ? restoreData(r.doc, NAMES).data : r.problem;
+    return r.ok ? restoreData(r.doc, NAMES, new Date()).data : r.problem;
   };
 
   it('round trip with the right password, at the default cost', async () => {
@@ -229,6 +233,31 @@ describe('replace and merge', () => {
     // Everything still validates: no dangling reference.
     expect(parseLedgerData(data, NAMES).dropped).toBe(0);
     expect(parseLedgerData(data, NAMES).data).toEqual(data);
+  });
+
+  const snapshot = (fetchedAt: string, usd: number): FxSnapshot => ({
+    date: fetchedAt.slice(0, 10) as ISODate,
+    fetchedAt,
+    krw: { USD: usd, JPY: 900, EUR: 1500 },
+  });
+
+  it('replace keeps this device 환율 자동으로 받기 choice and the newer reference rates', () => {
+    const newer = snapshot('2026-12-09T05:00:00.000Z', 1317.59);
+    const older = snapshot('2026-12-01T05:00:00.000Z', 1300);
+    const here = { ...empty(), fx: newer, settings: { ...empty().settings, autoFx: false, autoFxSince: '2026-12-02T00:00:00.000Z' } };
+    const next = replaceLedger(here, { ...ledger(), fx: older });
+    expect(next.settings).toMatchObject({ autoFx: false, autoFxSince: '2026-12-02T00:00:00.000Z' });
+    expect(next.fx).toEqual(newer);
+    expect(replaceLedger({ ...empty(), fx: older }, { ...ledger(), fx: newer }).fx).toEqual(newer);
+    expect(replaceLedger({ ...empty(), fx: null }, { ...ledger(), fx: older }).fx).toEqual(older);
+  });
+
+  it('merge keeps the newer reference rates', () => {
+    const newer = snapshot('2026-12-09T05:00:00.000Z', 1317.59);
+    const older = snapshot('2026-12-01T05:00:00.000Z', 1300);
+    expect(mergeLedgers({ ...empty(), fx: older }, { ...ledger(), fx: newer }).data.fx).toEqual(newer);
+    expect(mergeLedgers({ ...empty(), fx: newer }, { ...ledger(), fx: older }).data.fx).toEqual(newer);
+    expect(mergeLedgers({ ...empty(), fx: null }, { ...ledger(), fx: null }).data.fx).toBeNull();
   });
 
   it('keeps settings, and the newer of two prices', () => {

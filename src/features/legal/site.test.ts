@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import listingJson from '@/assets/data/krx-listing.json';
 
 import type { DataSources } from '@/config/data-sources';
-import { DEFAULT_SOURCES, PERSONAL_YAHOO_SOURCES } from '@/config/data-sources';
+import { DEFAULT_SOURCES, LOCAL_SOURCES, PERSONAL_YAHOO_SOURCES } from '@/config/data-sources';
 import { LEGAL, SITE_DOCS, SITE_PAGES } from '@/config/legal';
 import { escapeHtml } from '@/lib/legal-html';
 import { ko } from '@/strings/ko';
@@ -24,8 +24,9 @@ const inApp = (sources: DataSources, key: (typeof SITE_DOCS)[number]) =>
   ko.legal.docs[key]({ holder: LEGAL.holder, email: LEGAL.contactEmail, sources: buildSourceFacts(sources, listingFor(sources)) });
 
 describe.each([
-  ['default (manual prices)', DEFAULT_SOURCES],
+  ['default (manual prices, Frankfurter rates)', DEFAULT_SOURCES],
   ['default without the KRX listing', { ...DEFAULT_SOURCES, krxListing: false }],
+  ['no requests at all', LOCAL_SOURCES],
   ['personal Yahoo', PERSONAL_YAHOO_SOURCES],
 ] as const)('site pages, %s build', (_, sources) => {
   const pages = buildSite(sources, listingFor(sources));
@@ -50,9 +51,16 @@ describe.each([
 });
 
 describe('site pages follow the build', () => {
-  it('the default build names no price service and says nothing leaves the device', () => {
+  it('the default build names Frankfurter as the only recipient, and no price service', () => {
     const privacy = buildSite(DEFAULT_SOURCES, LISTING)['privacy.html'];
     expect(privacy).not.toMatch(/Yahoo|비공식/);
+    expect(privacy).toContain('Frankfurter에 다음만 보내요');
+    expect(privacy).toContain('api.frankfurter.dev');
+  });
+
+  it('a build with every slot local says nothing leaves the device', () => {
+    const privacy = buildSite(LOCAL_SOURCES, LISTING)['privacy.html'];
+    expect(privacy).not.toMatch(/Yahoo|Frankfurter|비공식/);
     expect(privacy).toContain('이 앱은 시세를 자동으로 받아오지 않아요');
   });
 

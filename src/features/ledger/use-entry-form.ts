@@ -5,14 +5,14 @@ import { ENTRY_KINDS, isOneOf } from '@/domain/categories';
 import { monthOf, parseISODate } from '@/domain/dates';
 import { defaultInstrument } from '@/domain/instrument-choices';
 import { draftFromPlan } from '@/domain/plans';
-import { usdKrw } from '@/domain/portfolio';
+import { autoFxOn } from '@/domain/fx';
 import { pricesFromTrade } from '@/domain/prices';
 import type { CashEntry, Entry, EntryKind, Favorite, ISODate } from '@/domain/types';
 import { USDKRW_SYMBOL } from '@/domain/types';
 import type { CardSms } from '@/domain/card-sms';
 import { newId } from '@/lib/id';
 import { numberText } from '@/lib/number-field';
-import { today, useTaxonomy } from '@/store/derived';
+import { rateOf, today, useTaxonomy } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
 
 import type { EntryFormErrors, EntryFormValues } from './entry-form-model';
@@ -58,7 +58,7 @@ export function useEntryFormMode(params: EntryRouteParams): EntryFormMode | null
       const t = plan.template;
       const inst = t.kind === 'invest' ? instruments[t.symbol] : undefined;
       const quote = inst ? quotes[inst.symbol] : undefined;
-      const fx = usdKrw(quotes, entries)?.rate ?? 0;
+      const fx = rateOf(useLedger.getState())?.rate ?? 0;
       const pricing = inst ? { price: quote?.price ?? 0, currency: inst.currency, fxRate: inst.currency === 'KRW' ? 1 : fx } : null;
       const draft = draftFromPlan(plan, monthOf(today()), today(), pricing);
       return draft ? { type: 'plan', draft } : null;
@@ -83,12 +83,17 @@ export function useEntryForm(mode: EntryFormMode) {
   const quotes = useLedger((s) => s.quotes);
   const setQuotes = useLedger((s) => s.setQuotes);
   const tax = useTaxonomy();
-  // Where prices are typed, a trade's price (and a dollar trade's rate) can become the current
-  // price, so a regular buyer rarely updates prices separately. On unless the user turns it off.
+  // Where prices are typed, a trade's price (and, without automatic rates, a dollar trade's rate)
+  // can become the current price, so a regular buyer rarely updates prices separately. On unless
+  // the user turns it off.
   const [usePrice, setUsePrice] = useState(true);
   const tradePrices = (entry: Entry, stored = useLedger.getState().quotes) =>
     !CAN.fetchQuotes && entry.kind === 'trade'
-      ? pricesFromTrade(entry, stored, { today: today(), now: new Date(), withRate: !CAN.fetchFx })
+      ? pricesFromTrade(entry, stored, {
+          today: today(),
+          now: new Date(),
+          withRate: !autoFxOn(useLedger.getState().settings, CAN.fetchFx),
+        })
       : [];
 
   const existing = mode.type === 'edit' ? mode.entry : mode.type === 'plan' ? mode.draft : null;
@@ -101,7 +106,7 @@ export function useEntryForm(mode: EntryFormMode) {
     const now = useLedger.getState();
     const inst = now.instruments[symbol];
     const quote = now.quotes[symbol];
-    const fx = usdKrw(now.quotes, now.entries)?.rate;
+    const fx = rateOf(now)?.rate;
     return {
       ...v,
       symbol,
@@ -149,13 +154,13 @@ export function useEntryForm(mode: EntryFormMode) {
   useEffect(
     () =>
       useLedger.subscribe((now, before) => {
-        if (now.quotes === before.quotes) return;
+        if (now.quotes === before.quotes && now.fx === before.fx) return;
         setValues((v) =>
           v.symbol
             ? fillKnownPricing(v, {
                 instrument: now.instruments[v.symbol],
                 price: now.quotes[v.symbol]?.price,
-                usdKrw: usdKrw(now.quotes, now.entries)?.rate,
+                usdKrw: rateOf(now)?.rate,
               })
             : v,
         );

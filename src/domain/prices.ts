@@ -1,4 +1,4 @@
-// Keeping prices current by hand, in builds (or for the rate) that fetch nothing.
+// Keeping prices current by hand, in builds that fetch none.
 
 import { toISODate } from './dates';
 import type { ISODate, Quote, Quotes, TradeEntry } from './types';
@@ -9,21 +9,21 @@ const DAY_MS = 86_400_000;
 export type PriceReminder = {
   /** Symbols whose price is more than `days` old, oldest first. */
   stale: string[];
-  /** Instruments with no price at all (valued at average cost meanwhile). The rate is never "missing": a USD trade's rate stands in. */
+  /** Instruments with no price at all (valued at average cost meanwhile). */
   missing: string[];
 };
 
 /**
- * Which of `symbols` need a fresh price typed in. The caller passes only what this build cannot
- * fetch (held instruments when it fetches no quotes, USD/KRW when it fetches no rate), so a price
- * that a refresh would replace never triggers the reminder.
+ * Which of `symbols` need a fresh price typed in. The caller passes only held instruments, and
+ * only when this build fetches no quotes, so a price that a refresh would replace never triggers
+ * the reminder. The USD/KRW rate has its own rule (rateStale in ./fx).
  */
 export function priceReminder(quotes: Quotes, symbols: readonly string[], now: Date, days: number): PriceReminder {
   const cutoff = now.getTime() - days * DAY_MS;
   const stale = symbols
     .filter((s) => quotes[s] && Date.parse(quotes[s].asOf) < cutoff)
     .sort((a, b) => Date.parse(quotes[a].asOf) - Date.parse(quotes[b].asOf));
-  const missing = symbols.filter((s) => !quotes[s] && s !== USDKRW_SYMBOL);
+  const missing = symbols.filter((s) => !quotes[s]);
   return { stale, missing };
 }
 

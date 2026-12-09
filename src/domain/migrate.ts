@@ -12,16 +12,40 @@ import { builtinCategories, defaultLastUsed, NAME_MAX, nameKey, normalizeName } 
  * 1: first schema. Income/expense entries and plans held `category` as a key.
  * 2: categories, tags and favorites are records; entries and plans hold
  *    `categoryId` and `tagIds`; lastUsed remembers kind, category and tags per kind.
+ * 3: reference exchange rates: `fx` holds the last ones received, and settings hold
+ *    환율 자동으로 받기 (`autoFx`) and when it was chosen (`autoFxSince`).
  */
-export const LEDGER_VERSION = 2;
+export const LEDGER_VERSION = 3;
 
 type Rec = Record<string, unknown>;
 const isRec = (x: unknown): x is Rec => typeof x === 'object' && x !== null && !Array.isArray(x);
 
-export function migrateLedger(state: unknown, fromVersion: number, names: CategoryNames): unknown {
+/** `now`: when the migration runs, for a step that records it (v2 → v3). */
+export function migrateLedger(state: unknown, fromVersion: number, names: CategoryNames, now: Date): unknown {
   let s = state;
   if (fromVersion < 2) s = v1ToV2(s, names);
+  if (fromVersion < 3) s = v2ToV3(s, now);
   return s;
+}
+
+/**
+ * v2 → v3. Automatic rates start on, chosen `now`: a USD/KRW rate typed before the upgrade was
+ * typed for want of one, so the reference rate replaces it once it arrives (src/domain/fx.ts);
+ * the typed quote itself stays as it was. No rates yet. Fields already there are kept, except a
+ * null `autoFxSince`, which a v2 blob can only hold from a newer build's defaults, not a choice.
+ */
+function v2ToV3(state: unknown, now: Date): unknown {
+  if (!isRec(state)) return state;
+  const settings = isRec(state.settings) ? state.settings : {};
+  return {
+    ...state,
+    fx: state.fx ?? null,
+    settings: {
+      ...settings,
+      autoFx: typeof settings.autoFx === 'boolean' ? settings.autoFx : true,
+      autoFxSince: typeof settings.autoFxSince === 'string' ? settings.autoFxSince : now.toISOString(),
+    },
+  };
 }
 
 /**

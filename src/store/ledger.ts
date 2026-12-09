@@ -12,6 +12,7 @@ import type {
   Entry,
   Favorite,
   FavoriteTemplate,
+  FxSnapshot,
   Instrument,
   ISODate,
   LedgerData,
@@ -44,10 +45,12 @@ type Actions = {
   setQuotes: (quotes: Quote[]) => void;
   /** Puts prices back as they were (the undo of a save): a symbol mapped to null had none. */
   restoreQuotes: (previous: Readonly<Record<string, Quote | null>>) => void;
+  /** The reference rates just received, parsed at the client. */
+  setFx: (fx: FxSnapshot) => void;
   updateSettings: (patch: Partial<Omit<Settings, 'projection'>>) => void;
   updateProjection: (patch: Partial<Settings['projection']>) => void;
   loadSample: (today: ISODate) => void;
-  /** Empties the ledger (keeping the app lock choice) and deletes the backup copies beside it. */
+  /** Empties the ledger (keeping the app lock and automatic-rate choices) and deletes the backup copies beside it. */
   clearAll: () => void;
   /** Puts a whole validated ledger in place at once (불러오기 and its undo). */
   replaceAll: (data: LedgerData) => void;
@@ -83,6 +86,7 @@ export const ledgerData = (s: LedgerData): LedgerData => ({
   plans: s.plans,
   instruments: s.instruments,
   quotes: s.quotes,
+  fx: s.fx,
   settings: s.settings,
   categories: s.categories,
   tags: s.tags,
@@ -132,6 +136,7 @@ export const useLedger = create<LedgerState>()(
           }
           return { quotes };
         }),
+      setFx: (fx) => set({ fx }),
 
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       updateProjection: (patch) => set((s) => ({ settings: { ...s.settings, projection: { ...s.settings.projection, ...patch } } })),
@@ -139,13 +144,15 @@ export const useLedger = create<LedgerState>()(
       loadSample: (today) =>
         set((s) => {
           const sample = sampleData(today, NAMES);
-          // Keep the user's security choices when swapping data.
-          return { ...sample, settings: { ...sample.settings, appLock: s.settings.appLock } };
+          // Keep the user's choices about the device when swapping data: the lock, and whether rates are fetched.
+          const { appLock, autoFx, autoFxSince } = s.settings;
+          return { ...sample, fx: s.fx, settings: { ...sample.settings, appLock, autoFx, autoFxSince } };
         }),
       clearAll: () => {
         set((s) => {
           const empty = tax.emptyLedgerData(NAMES);
-          return { ...empty, settings: { ...empty.settings, appLock: s.settings.appLock } };
+          const { appLock, autoFx, autoFxSince } = s.settings;
+          return { ...empty, settings: { ...empty.settings, appLock, autoFx, autoFxSince } };
         });
         // Everything means the old-format backup and any set-aside copy too.
         void removeLedgerCopies(STORE_NAME);
@@ -199,7 +206,7 @@ export const useLedger = create<LedgerState>()(
       // (src/domain/migrate.ts). `merge` below validates the result.
       migrate: async (persisted, version) => {
         await keepCopyBeforeMigration(STORE_NAME, version);
-        return migrateLedger(persisted, version, NAMES) as LedgerData;
+        return migrateLedger(persisted, version, NAMES, new Date()) as LedgerData;
       },
       merge: (persisted, current) => {
         const { data, dropped } = parseLedgerData(persisted, NAMES);

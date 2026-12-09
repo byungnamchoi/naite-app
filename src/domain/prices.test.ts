@@ -9,20 +9,19 @@ const quotes = {
   A: q('A', '2026-12-08T03:00:00Z'),
   B: q('B', '2026-11-20T03:00:00Z'),
   C: q('C', '2026-12-02T02:59:59Z'),
-  'KRW=X': q('KRW=X', '2026-11-01T00:00:00Z'),
 };
 
 describe('priceReminder', () => {
   it('lists prices older than the limit, oldest first', () => {
-    expect(priceReminder(quotes, ['A', 'B', 'C', 'KRW=X'], now, 7).stale).toEqual(['KRW=X', 'B', 'C']);
+    expect(priceReminder(quotes, ['A', 'B', 'C'], now, 7).stale).toEqual(['B', 'C']);
   });
 
   it('counts a price exactly at the limit as current', () => {
     expect(priceReminder({ C: q('C', '2026-12-02T03:00:00Z') }, ['C'], now, 7).stale).toEqual([]);
   });
 
-  it('lists instruments without any price, but never the rate', () => {
-    expect(priceReminder({}, ['A', 'KRW=X'], now, 7)).toEqual({ stale: [], missing: ['A'] });
+  it('lists instruments without any price', () => {
+    expect(priceReminder({}, ['A'], now, 7)).toEqual({ stale: [], missing: ['A'] });
   });
 
   it('only looks at the symbols it is given', () => {

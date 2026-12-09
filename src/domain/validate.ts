@@ -1,7 +1,16 @@
 // Boundary parsers. User input and the persisted blob both pass through here
 // before reaching the ledger; inside the app the types are trusted.
 
-import { CATEGORY_KINDS, CURRENCIES, ENTRY_KINDS, INSTRUMENT_KINDS, isOneOf, TAG_COLOR_KEYS, TRADE_SIDES } from './categories';
+import {
+  CATEGORY_KINDS,
+  CURRENCIES,
+  ENTRY_KINDS,
+  FX_CURRENCIES,
+  INSTRUMENT_KINDS,
+  isOneOf,
+  TAG_COLOR_KEYS,
+  TRADE_SIDES,
+} from './categories';
 import { parseISODate, parseMonthKey } from './dates';
 import type { CategoryNames } from './taxonomy';
 import { builtinCategories, defaultLastUsed, emptyLedgerData, fallbackCategoryId, NAME_MAX, normalizeName } from './taxonomy';
@@ -11,6 +20,8 @@ import type {
   CategoryKind,
   Entry,
   Favorite,
+  FxCurrency,
+  FxSnapshot,
   Instrument,
   LastUsed,
   LedgerData,
@@ -239,13 +250,24 @@ export function parseInstrument(x: unknown): Instrument | null {
   return { symbol, name, currency: x.currency, kind: x.kind };
 }
 
+const isTime = (x: unknown): x is string => typeof x === 'string' && !Number.isNaN(Date.parse(x));
+
 export function parseQuote(x: unknown): Quote | null {
   if (!isRec(x)) return null;
   const symbol = parseSymbol(x.symbol);
-  const asOf = typeof x.asOf === 'string' && !Number.isNaN(Date.parse(x.asOf)) ? x.asOf : null;
+  const asOf = isTime(x.asOf) ? x.asOf : null;
   if (!symbol || !asOf || !inBounds(x.price, LIMITS.price) || !isOneOf(CURRENCIES, x.currency)) return null;
   if (x.source !== 'live' && x.source !== 'manual') return null;
   return { symbol, price: x.price, currency: x.currency, asOf, source: x.source };
+}
+
+/** The stored reference rates, or null when absent or not whole (they are fetched again). */
+export function parseFxSnapshot(x: unknown): FxSnapshot | null {
+  if (!isRec(x) || !isRec(x.krw)) return null;
+  const date = typeof x.date === 'string' ? parseISODate(x.date) : null;
+  const krw = x.krw;
+  if (!date || !isTime(x.fetchedAt) || !FX_CURRENCIES.every((c) => inBounds(krw[c], LIMITS.fxRate))) return null;
+  return { date, fetchedAt: x.fetchedAt, krw: Object.fromEntries(FX_CURRENCIES.map((c) => [c, krw[c]])) as Record<FxCurrency, number> };
 }
 
 export function parseSettings(x: unknown): Settings {
@@ -258,6 +280,8 @@ export function parseSettings(x: unknown): Settings {
     hideAmounts: pick(typeof s.hideAmounts === 'boolean', s.hideAmounts, d.hideAmounts),
     appLock: pick(typeof s.appLock === 'boolean', s.appLock, d.appLock),
     ledgerMonths: pick(s.ledgerMonths === 'brief' || s.ledgerMonths === 'detailed', s.ledgerMonths, d.ledgerMonths),
+    autoFx: pick(typeof s.autoFx === 'boolean', s.autoFx, d.autoFx),
+    autoFxSince: pick(s.autoFxSince === null || isTime(s.autoFxSince), s.autoFxSince, d.autoFxSince),
     projection: {
       annualReturnPct: pick(inBounds(p.annualReturnPct, LIMITS.annualReturnPct), p.annualReturnPct, d.projection.annualReturnPct),
       years: pick(inBounds(p.years, LIMITS.years), p.years, d.projection.years),
@@ -307,6 +331,7 @@ export function parseLedgerData(x: unknown, names: CategoryNames): { data: Ledge
       plans: plans.items,
       instruments: instruments.record,
       quotes: quotes.record,
+      fx: parseFxSnapshot(x.fx),
       settings: parseSettings(x.settings),
       categories: allCategories,
       tags: uniqueTags,

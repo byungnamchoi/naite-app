@@ -1,6 +1,14 @@
 // Core data shape. One append-only ledger of entries; every screen derives from it.
 
-import type { BUILTIN_CATEGORY_KEYS, CATEGORY_KINDS, CURRENCIES, INSTRUMENT_KINDS, TAG_COLOR_KEYS, TRADE_SIDES } from './categories';
+import type {
+  BUILTIN_CATEGORY_KEYS,
+  CATEGORY_KINDS,
+  CURRENCIES,
+  FX_CURRENCIES,
+  INSTRUMENT_KINDS,
+  TAG_COLOR_KEYS,
+  TRADE_SIDES,
+} from './categories';
 
 declare const brand: unique symbol;
 type Brand<T, B extends string> = T & { readonly [brand]: B };
@@ -119,8 +127,19 @@ export type Quote = {
 };
 export type Quotes = Readonly<Record<string, Quote>>;
 
-/** Yahoo symbol for KRW per 1 USD. Stored in `Quotes` like any instrument. */
+/** Key of the USD/KRW rate the user typed (KRW per 1 USD), stored in `Quotes` like any instrument. */
 export const USDKRW_SYMBOL = 'KRW=X';
+
+// ---- reference exchange rates ----
+
+export type FxCurrency = (typeof FX_CURRENCIES)[number];
+
+/**
+ * The last good set of reference rates: 원 per FX_UNIT[c] units of each currency (1 달러,
+ * 100 엔, 1 유로), the day they refer to, and when the app received them. Public data, kept so
+ * the app can show the last rates with their date when it cannot fetch.
+ */
+export type FxSnapshot = { date: ISODate; fetchedAt: ISODateTime; krw: Readonly<Record<FxCurrency, number>> };
 
 export type ProjectionBase = 'netWorth' | 'investments';
 /** 기록 list: every month folded (brief) or open (detailed); null = this month open, earlier ones folded. */
@@ -131,6 +150,13 @@ export type Settings = {
   hideAmounts: boolean;
   appLock: boolean;
   ledgerMonths: LedgerMonths;
+  /** 환율 자동으로 받기, in a build that can fetch rates. Off: the app makes no request for them. */
+  autoFx: boolean;
+  /**
+   * When the user last chose automatic rates (turned them on, or 참고 환율 쓰기). A USD/KRW rate
+   * typed after this wins over reference rates; one typed before it does not. null: from the start.
+   */
+  autoFxSince: ISODateTime | null;
   projection: {
     annualReturnPct: number;
     years: number;
@@ -154,6 +180,8 @@ export type LedgerData = {
   plans: RecurringPlan[];
   instruments: Record<string, Instrument>;
   quotes: Record<string, Quote>;
+  /** The last reference rates received; null until the first arrive. */
+  fx: FxSnapshot | null;
   settings: Settings;
   categories: Category[];
   tags: Tag[];
@@ -166,5 +194,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hideAmounts: false,
   appLock: false,
   ledgerMonths: null,
+  autoFx: true,
+  autoFxSince: null,
   projection: { annualReturnPct: 6, years: 20, monthlyContributionKRW: null, base: 'netWorth' },
 };

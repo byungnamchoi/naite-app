@@ -6,7 +6,7 @@ import { draftFromPlan } from './plans';
 import type { CategoryNames } from './taxonomy';
 import { builtinCategories, builtinId, defaultLastUsed } from './taxonomy';
 import type { CategoryId, Entry, Instrument, ISODate, LedgerData, Quote, RecurringPlan, Tag, TagId } from './types';
-import { DEFAULT_SETTINGS, USDKRW_SYMBOL } from './types';
+import { DEFAULT_SETTINGS } from './types';
 
 const INSTRUMENTS: Instrument[] = [
   { symbol: '360750.KS', name: 'TIGER 미국S&P500', currency: 'KRW', kind: 'etf' },
@@ -20,7 +20,6 @@ const CURRENT_PRICE: Record<string, number> = {
   '069500.KS': 82855,
   VOO: 662.89,
   '005930.KS': 185800,
-  [USDKRW_SYMBOL]: 1319.58,
 };
 
 const TAGS: Tag[] = [
@@ -156,7 +155,7 @@ export function sampleData(today: ISODate, names: CategoryNames): LedgerData {
   const quotes: Record<string, Quote> = Object.fromEntries(
     Object.entries(CURRENT_PRICE).map(([symbol, price]) => [
       symbol,
-      { symbol, price, currency: symbol.endsWith('.KS') || symbol === USDKRW_SYMBOL ? 'KRW' : 'USD', asOf, source: 'manual' },
+      { symbol, price, currency: symbol.endsWith('.KS') ? 'KRW' : 'USD', asOf, source: 'manual' },
     ]),
   );
 
@@ -165,6 +164,7 @@ export function sampleData(today: ISODate, names: CategoryNames): LedgerData {
     plans: PLANS,
     instruments: Object.fromEntries(INSTRUMENTS.map((i) => [i.symbol, i])),
     quotes,
+    fx: null,
     settings: { ...DEFAULT_SETTINGS, openingCashKRW: 15_000_000 },
     categories: builtinCategories(names),
     tags: TAGS,

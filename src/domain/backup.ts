@@ -16,6 +16,7 @@
 // primitives come in through BackupCrypto; everything here is pure.
 
 import { fromBase64, sameBytes, toBase64, utf8Decode, utf8Encode } from './bytes';
+import { newerFx } from './fx';
 import { LEDGER_VERSION, migrateLedger } from './migrate';
 import { hmacSha256 } from './pbkdf2';
 import type { CategoryNames } from './taxonomy';
@@ -211,10 +212,11 @@ export async function decryptBackup(
 
 /**
  * A plain document's data, upgraded to the current schema and validated by the app's own
- * load path. Rows that fail validation are dropped and counted, as on load.
+ * load path. Rows that fail validation are dropped and counted, as on load. `now`: when, for a
+ * migration that records it.
  */
-export function restoreData(doc: PlainBackup, names: CategoryNames): { data: LedgerData; dropped: number } {
-  return parseLedgerData(migrateLedger(doc.data, doc.ledgerVersion, names), names);
+export function restoreData(doc: PlainBackup, names: CategoryNames, now: Date): { data: LedgerData; dropped: number } {
+  return parseLedgerData(migrateLedger(doc.data, doc.ledgerVersion, names, now), names);
 }
 
 // ---- what a file holds ----
@@ -254,11 +256,14 @@ export function summarize(data: LedgerData): LedgerSummary {
 
 // ---- replacing and merging ----
 
-/** 전체 바꾸기: the file's data, keeping this device's app-lock choice. */
-export const replaceLedger = (current: LedgerData, incoming: LedgerData): LedgerData => ({
-  ...incoming,
-  settings: { ...incoming.settings, appLock: current.settings.appLock },
-});
+/**
+ * 전체 바꾸기: the file's data, keeping this device's choices about the device itself (app lock,
+ * and whether it fetches rates at all) and the newer of the two sets of reference rates.
+ */
+export const replaceLedger = (current: LedgerData, incoming: LedgerData): LedgerData => {
+  const { appLock, autoFx, autoFxSince } = current.settings;
+  return { ...incoming, fx: newerFx(current.fx, incoming.fx), settings: { ...incoming.settings, appLock, autoFx, autoFxSince } };
+};
 
 export type MergeStats = {
   added: { entries: number; plans: number; instruments: number; categories: number; tags: number; favorites: number };
@@ -288,8 +293,9 @@ const planKey = (e: Entry) => (e.plan ? `${e.plan.planId}|${e.plan.month}` : nul
  * 합치기: everything from the file that this device does not have, by id. A record with the
  * same id is skipped when identical and kept as it is here when not. Categories and tags with
  * the same name (and kind) are the same category or tag, whatever their ids, so references are
- * rewritten to this device's. Plan records keep one entry per plan and month. Settings and
- * the last-used choices stay as they are. Merging the same file again adds nothing.
+ * rewritten to this device's. Plan records keep one entry per plan and month. Prices and
+ * reference rates keep the newer. Settings and the last-used choices stay as they are.
+ * Merging the same file again adds nothing.
  */
 export function mergeLedgers(current: LedgerData, incoming: LedgerData): { data: LedgerData; stats: MergeStats } {
   const stats: MergeStats = {
@@ -384,15 +390,17 @@ export function mergeLedgers(current: LedgerData, incoming: LedgerData): { data:
     instruments[symbol] = inst;
     stats.added.instruments++;
   }
-  // Prices: the newer of the two.
+  // Prices and reference rates: the newer of the two.
   const quotes = { ...current.quotes };
   for (const [symbol, q] of Object.entries(incoming.quotes)) {
     const mine = quotes[symbol];
     if (!mine || Date.parse(q.asOf) > Date.parse(mine.asOf)) quotes[symbol] = q;
   }
 
+  const fx = newerFx(current.fx, incoming.fx);
+
   return {
-    data: { ...current, entries: entries.list, plans: plans.list, favorites: favorites.list, instruments, quotes, categories, tags },
+    data: { ...current, entries: entries.list, plans: plans.list, favorites: favorites.list, instruments, quotes, fx, categories, tags },
     stats,
   };
 }

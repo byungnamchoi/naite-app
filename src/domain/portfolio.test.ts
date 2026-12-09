@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { holdings, usdKrw, valuation } from './portfolio';
+import { holdings, valuation } from './portfolio';
 import type { Entry, ISODate, Quote, TradeEntry } from './types';
 
 let n = 0;
@@ -109,14 +109,5 @@ describe('valuation', () => {
     expect(v.valueKRW).toBe(1000);
     expect(v.unrealizedKRW).toBe(0);
     expect(v.realizedKRW).toBe(5);
-  });
-});
-
-describe('usdKrw', () => {
-  it('prefers the cached quote and falls back to the latest USD trade', () => {
-    const entries = [trade('2026-01-05', 'VOO', 'buy', 1, 10, 1300), trade('2026-03-05', 'VOO', 'buy', 1, 10, 1350)];
-    expect(usdKrw({ 'KRW=X': quote('KRW=X', 1400) }, entries)?.rate).toBe(1400);
-    expect(usdKrw({}, entries)).toEqual({ rate: 1350, asOf: '2026-03-05', source: 'trade' });
-    expect(usdKrw({}, [])).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ import { visibleStep } from '@/domain/onboarding';
 import { duePlans } from '@/domain/plans';
 import { AllocationCard } from '@/features/home/allocation-card';
 import { CashflowCard } from '@/features/home/cashflow-card';
+import { FxCard } from '@/features/fx/fx-card';
 import { DuePlansCard } from '@/features/home/due-plans-card';
 import { MonthFlowCard } from '@/features/home/month-flow-card';
 import { NetWorthCard } from '@/features/home/net-worth-card';
@@ -57,12 +58,15 @@ export default function HomeScreen() {
       }>
       {guiding ? <GuideCard /> : null}
       {/* While the guide is at its start there is nothing to sum yet; after that the numbers show, even all 0. */}
-      {guiding && !hasData ? null : (
+      {guiding && !hasData ? (
+        <FxCard />
+      ) : (
         <>
           <NetWorthCard />
           <PriceReminder positions={valuation.positions} />
           {plans.length > 0 ? <DuePlansCard due={due} /> : null}
           <MonthFlowCard flow={thisMonth} />
+          <FxCard />
           <CashflowCard flows={flows} />
           {valuation.valueKRW > 0 ? <AllocationCard valuation={valuation} /> : null}
         </>

@@ -1,5 +1,4 @@
 import type { Currency, Entry, Quote, Quotes, TradeEntry } from './types';
-import { USDKRW_SYMBOL } from './types';
 
 const EPSILON = 1e-9;
 
@@ -71,18 +70,6 @@ export function holdings(entries: readonly Entry[]): Holding[] {
     bySymbol.set(t.symbol, h);
   }
   return [...bySymbol.values()];
-}
-
-export type FxRate = { rate: number; asOf: string; source: 'live' | 'manual' | 'trade' };
-
-/** USD/KRW from the quote cache, else the most recent USD trade's rate. */
-export function usdKrw(quotes: Quotes, entries: readonly Entry[]): FxRate | null {
-  const q = quotes[USDKRW_SYMBOL];
-  if (q) return { rate: q.price, asOf: q.asOf, source: q.source };
-  const lastUsd = tradesInOrder(entries)
-    .filter((t) => t.currency === 'USD')
-    .at(-1);
-  return lastUsd ? { rate: lastUsd.fxRate, asOf: lastUsd.date, source: 'trade' } : null;
 }
 
 export type Market = 'domestic' | 'overseas';

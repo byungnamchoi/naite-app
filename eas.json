@@ -16,7 +16,7 @@
       "env": {
         "EXPO_PUBLIC_NAITE_RELEASE": "store",
         "EXPO_PUBLIC_NAITE_QUOTES": "manual",
-        "EXPO_PUBLIC_NAITE_FX": "manual",
+        "EXPO_PUBLIC_NAITE_FX": "frankfurter",
         "EXPO_PUBLIC_NAITE_SEARCH": "off",
         "EXPO_PUBLIC_NAITE_SITE_URL": "https://byungnamchoi.github.io/naite/"
       }
@@ -26,7 +26,7 @@
       "env": {
         "EXPO_PUBLIC_NAITE_RELEASE": "store",
         "EXPO_PUBLIC_NAITE_QUOTES": "manual",
-        "EXPO_PUBLIC_NAITE_FX": "manual",
+        "EXPO_PUBLIC_NAITE_FX": "frankfurter",
         "EXPO_PUBLIC_NAITE_SEARCH": "off",
         "EXPO_PUBLIC_NAITE_SITE_URL": "https://byungnamchoi.github.io/naite/"
       }

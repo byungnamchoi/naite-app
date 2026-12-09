@@ -1,17 +1,18 @@
-// The one way price clients reach the network: HTTPS only, no cookies, a time limit and a
-// size limit. Errors carry only a kind (PriceError), never the URL or the body.
+// The one way price and rate clients reach the network: HTTPS only, no cookies, a time limit
+// and a size limit. Errors carry only a kind (PriceError), never the URL or the body.
 
 import { PriceError } from './provider';
 
 const TIMEOUT_MS = 8000;
 const MAX_BODY_CHARS = 200_000;
 
-export async function fetchJson(url: string): Promise<unknown> {
+/** `headers`: what the request adds to the platform's own; a client that needs none passes `{}`. */
+export async function fetchJson(url: string, headers: Record<string, string> = { Accept: 'application/json' }): Promise<unknown> {
   if (!url.startsWith('https://')) throw new PriceError('network');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' }, credentials: 'omit' });
+    const res = await fetch(url, { signal: controller.signal, headers, credentials: 'omit' });
     if (res.status === 404) throw new PriceError('not_found');
     if (!res.ok) throw new PriceError('network');
     const text = await res.text();

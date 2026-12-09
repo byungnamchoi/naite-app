@@ -1,4 +1,4 @@
-import type { Instrument, Quote } from '@/domain/types';
+import type { FxSnapshot, Instrument, Quote } from '@/domain/types';
 
 export type PriceErrorKind = 'invalid_symbol' | 'network' | 'timeout' | 'not_found' | 'unsupported' | 'bad_response';
 
@@ -26,9 +26,9 @@ export interface SearchClient {
   search(query: string): Promise<Instrument[]>;
 }
 
-/** KRW per 1 USD, stored like any quote under USDKRW_SYMBOL. */
+/** Reference rates of FX_CURRENCIES against 원, parsed into a snapshot in the client. */
 export interface FxClient {
-  usdKrw(): Promise<Quote>;
+  rates(): Promise<FxSnapshot>;
 }
 
 /**

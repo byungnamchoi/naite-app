@@ -59,6 +59,7 @@ export function emptyLedgerData(names: CategoryNames): LedgerData {
     plans: [],
     instruments: {},
     quotes: {},
+    fx: null,
     settings: DEFAULT_SETTINGS,
     categories: builtinCategories(names),
     tags: [],

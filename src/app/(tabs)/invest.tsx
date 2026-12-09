@@ -40,7 +40,7 @@ export default function InvestScreen() {
     <Screen
       title={ko.invest.title}
       refreshControl={
-        CAN.refresh ? (
+        CAN.fetchQuotes ? (
           <RefreshControl refreshing={loading} onRefresh={() => void refreshQuotes()} tintColor={colors['muted-foreground']} />
         ) : undefined
       }>

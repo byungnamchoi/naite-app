@@ -1,0 +1,1145 @@
+{
+  "state": {
+    "entries": [
+      {
+        "id": "sample-1",
+        "kind": "expense",
+        "date": "2026-01-03",
+        "amountKRW": 425000,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-01",
+        "date": "2026-01-05",
+        "plan": { "planId": "sample-rent", "month": "2026-01" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-3",
+        "kind": "expense",
+        "date": "2026-01-10",
+        "amountKRW": 130400,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      { "id": "sample-4", "kind": "expense", "date": "2026-01-14", "amountKRW": 215900, "categoryId": "expense.shopping", "tagIds": [] },
+      { "id": "sample-2", "kind": "expense", "date": "2026-01-18", "amountKRW": 315200, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-6",
+        "kind": "income",
+        "date": "2026-01-20",
+        "amountKRW": 38000,
+        "categoryId": "income.dividend",
+        "memo": "분기 배당",
+        "tagIds": []
+      },
+      {
+        "id": "sample-5",
+        "kind": "expense",
+        "date": "2026-01-21",
+        "amountKRW": 55900,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-01",
+        "date": "2026-01-25",
+        "plan": { "planId": "sample-salary", "month": "2026-01" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-01",
+        "date": "2026-01-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-01" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 28,
+        "price": 17555,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-01",
+        "date": "2026-01-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-01" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 4,
+        "price": 61315,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-01",
+        "date": "2026-01-26",
+        "plan": { "planId": "sample-voo", "month": "2026-01" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.5971,
+        "price": 490.54,
+        "currency": "USD",
+        "fxRate": 1365.58
+      },
+      {
+        "id": "sample-7",
+        "kind": "expense",
+        "date": "2026-02-03",
+        "amountKRW": 333800,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-02",
+        "date": "2026-02-05",
+        "plan": { "planId": "sample-rent", "month": "2026-02" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-9",
+        "kind": "expense",
+        "date": "2026-02-10",
+        "amountKRW": 116000,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      { "id": "sample-10", "kind": "expense", "date": "2026-02-14", "amountKRW": 342000, "categoryId": "expense.shopping", "tagIds": [] },
+      {
+        "id": "sample-12",
+        "kind": "income",
+        "date": "2026-02-15",
+        "amountKRW": 450000,
+        "categoryId": "income.side",
+        "memo": "외주 작업",
+        "tagIds": []
+      },
+      { "id": "sample-8", "kind": "expense", "date": "2026-02-18", "amountKRW": 205700, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-11",
+        "kind": "expense",
+        "date": "2026-02-21",
+        "amountKRW": 255200,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-02",
+        "date": "2026-02-25",
+        "plan": { "planId": "sample-salary", "month": "2026-02" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-02",
+        "date": "2026-02-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-02" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 26,
+        "price": 18775,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-02",
+        "date": "2026-02-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-02" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 4,
+        "price": 65585,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-02",
+        "date": "2026-02-26",
+        "plan": { "planId": "sample-voo", "month": "2026-02" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.5586,
+        "price": 524.72,
+        "currency": "USD",
+        "fxRate": 1364.68
+      },
+      {
+        "id": "sample-13",
+        "kind": "expense",
+        "date": "2026-03-03",
+        "amountKRW": 496500,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-03",
+        "date": "2026-03-05",
+        "plan": { "planId": "sample-rent", "month": "2026-03" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-15",
+        "kind": "expense",
+        "date": "2026-03-10",
+        "amountKRW": 108200,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      {
+        "id": "sample-69",
+        "kind": "trade",
+        "date": "2026-03-12",
+        "symbol": "005930.KS",
+        "side": "buy",
+        "quantity": 10,
+        "price": 144175,
+        "currency": "KRW",
+        "fxRate": 1,
+        "tagIds": []
+      },
+      { "id": "sample-16", "kind": "expense", "date": "2026-03-14", "amountKRW": 61500, "categoryId": "expense.shopping", "tagIds": [] },
+      { "id": "sample-14", "kind": "expense", "date": "2026-03-18", "amountKRW": 277200, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-17",
+        "kind": "expense",
+        "date": "2026-03-21",
+        "amountKRW": 103900,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-03",
+        "date": "2026-03-25",
+        "plan": { "planId": "sample-salary", "month": "2026-03" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-03",
+        "date": "2026-03-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-03" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 27,
+        "price": 18405,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-03",
+        "date": "2026-03-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-03" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 4,
+        "price": 64295,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-03",
+        "date": "2026-03-26",
+        "plan": { "planId": "sample-voo", "month": "2026-03" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.5683,
+        "price": 514.38,
+        "currency": "USD",
+        "fxRate": 1368.29
+      },
+      {
+        "id": "sample-18",
+        "kind": "expense",
+        "date": "2026-04-03",
+        "amountKRW": 370900,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-04",
+        "date": "2026-04-05",
+        "plan": { "planId": "sample-rent", "month": "2026-04" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-20",
+        "kind": "expense",
+        "date": "2026-04-10",
+        "amountKRW": 133000,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      { "id": "sample-21", "kind": "expense", "date": "2026-04-14", "amountKRW": 309200, "categoryId": "expense.shopping", "tagIds": [] },
+      { "id": "sample-19", "kind": "expense", "date": "2026-04-18", "amountKRW": 291400, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-23",
+        "kind": "income",
+        "date": "2026-04-20",
+        "amountKRW": 38000,
+        "categoryId": "income.dividend",
+        "memo": "분기 배당",
+        "tagIds": []
+      },
+      {
+        "id": "sample-22",
+        "kind": "expense",
+        "date": "2026-04-21",
+        "amountKRW": 106300,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-04",
+        "date": "2026-04-25",
+        "plan": { "planId": "sample-salary", "month": "2026-04" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-04",
+        "date": "2026-04-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-04" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 27,
+        "price": 18445,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-04",
+        "date": "2026-04-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-04" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 4,
+        "price": 64435,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-04",
+        "date": "2026-04-26",
+        "plan": { "planId": "sample-voo", "month": "2026-04" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.5669,
+        "price": 515.52,
+        "currency": "USD",
+        "fxRate": 1368.48
+      },
+      {
+        "id": "sample-24",
+        "kind": "expense",
+        "date": "2026-05-03",
+        "amountKRW": 375600,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-05",
+        "date": "2026-05-05",
+        "plan": { "planId": "sample-rent", "month": "2026-05" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-26",
+        "kind": "expense",
+        "date": "2026-05-10",
+        "amountKRW": 107800,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      { "id": "sample-27", "kind": "expense", "date": "2026-05-14", "amountKRW": 259700, "categoryId": "expense.shopping", "tagIds": [] },
+      {
+        "id": "sample-29",
+        "kind": "income",
+        "date": "2026-05-15",
+        "amountKRW": 450000,
+        "categoryId": "income.side",
+        "memo": "외주 작업",
+        "tagIds": []
+      },
+      { "id": "sample-25", "kind": "expense", "date": "2026-05-18", "amountKRW": 201000, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-28",
+        "kind": "expense",
+        "date": "2026-05-21",
+        "amountKRW": 254400,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-05",
+        "date": "2026-05-25",
+        "plan": { "planId": "sample-salary", "month": "2026-05" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-05",
+        "date": "2026-05-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-05" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 25,
+        "price": 19975,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-05",
+        "date": "2026-05-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-05" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 4,
+        "price": 69770,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-05",
+        "date": "2026-05-26",
+        "plan": { "planId": "sample-voo", "month": "2026-05" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.5266,
+        "price": 558.22,
+        "currency": "USD",
+        "fxRate": 1360.49
+      },
+      {
+        "id": "sample-30",
+        "kind": "expense",
+        "date": "2026-06-03",
+        "amountKRW": 494900,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-06",
+        "date": "2026-06-05",
+        "plan": { "planId": "sample-rent", "month": "2026-06" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-32",
+        "kind": "expense",
+        "date": "2026-06-10",
+        "amountKRW": 116600,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      { "id": "sample-33", "kind": "expense", "date": "2026-06-14", "amountKRW": 78000, "categoryId": "expense.shopping", "tagIds": [] },
+      { "id": "sample-31", "kind": "expense", "date": "2026-06-18", "amountKRW": 307300, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-34",
+        "kind": "expense",
+        "date": "2026-06-21",
+        "amountKRW": 54600,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-06",
+        "date": "2026-06-25",
+        "plan": { "planId": "sample-salary", "month": "2026-06" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-06",
+        "date": "2026-06-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-06" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 24,
+        "price": 20710,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-06",
+        "date": "2026-06-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-06" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 4,
+        "price": 72335,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-06",
+        "date": "2026-06-26",
+        "plan": { "planId": "sample-voo", "month": "2026-06" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.513,
+        "price": 578.73,
+        "currency": "USD",
+        "fxRate": 1347.07
+      },
+      {
+        "id": "sample-35",
+        "kind": "expense",
+        "date": "2026-07-03",
+        "amountKRW": 331200,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-07",
+        "date": "2026-07-05",
+        "plan": { "planId": "sample-rent", "month": "2026-07" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-37",
+        "kind": "expense",
+        "date": "2026-07-10",
+        "amountKRW": 130100,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      {
+        "id": "sample-70",
+        "kind": "trade",
+        "date": "2026-07-12",
+        "symbol": "005930.KS",
+        "side": "buy",
+        "quantity": 5,
+        "price": 157915,
+        "currency": "KRW",
+        "fxRate": 1,
+        "tagIds": []
+      },
+      { "id": "sample-38", "kind": "expense", "date": "2026-07-14", "amountKRW": 369600, "categoryId": "expense.shopping", "tagIds": [] },
+      { "id": "sample-36", "kind": "expense", "date": "2026-07-18", "amountKRW": 256000, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-40",
+        "kind": "income",
+        "date": "2026-07-20",
+        "amountKRW": 38000,
+        "categoryId": "income.dividend",
+        "memo": "분기 배당",
+        "tagIds": []
+      },
+      {
+        "id": "sample-39",
+        "kind": "expense",
+        "date": "2026-07-21",
+        "amountKRW": 172700,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-07",
+        "date": "2026-07-25",
+        "plan": { "planId": "sample-salary", "month": "2026-07" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-07",
+        "date": "2026-07-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-07" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 24,
+        "price": 20160,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-07",
+        "date": "2026-07-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-07" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 4,
+        "price": 70420,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-07",
+        "date": "2026-07-26",
+        "plan": { "planId": "sample-voo", "month": "2026-07" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.5314,
+        "price": 563.4,
+        "currency": "USD",
+        "fxRate": 1335.95
+      },
+      {
+        "id": "sample-41",
+        "kind": "expense",
+        "date": "2026-08-03",
+        "amountKRW": 430100,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-08",
+        "date": "2026-08-05",
+        "plan": { "planId": "sample-rent", "month": "2026-08" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-43",
+        "kind": "expense",
+        "date": "2026-08-10",
+        "amountKRW": 103300,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      { "id": "sample-44", "kind": "expense", "date": "2026-08-14", "amountKRW": 162700, "categoryId": "expense.shopping", "tagIds": [] },
+      {
+        "id": "sample-46",
+        "kind": "income",
+        "date": "2026-08-15",
+        "amountKRW": 450000,
+        "categoryId": "income.side",
+        "memo": "외주 작업",
+        "tagIds": []
+      },
+      { "id": "sample-42", "kind": "expense", "date": "2026-08-18", "amountKRW": 218000, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-45",
+        "kind": "expense",
+        "date": "2026-08-21",
+        "amountKRW": 215100,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-08",
+        "date": "2026-08-25",
+        "plan": { "planId": "sample-salary", "month": "2026-08" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-08",
+        "date": "2026-08-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-08" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 24,
+        "price": 20735,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-08",
+        "date": "2026-08-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-08" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 4,
+        "price": 72430,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-08",
+        "date": "2026-08-26",
+        "plan": { "planId": "sample-voo", "month": "2026-08" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.5179,
+        "price": 579.49,
+        "currency": "USD",
+        "fxRate": 1332.77
+      },
+      {
+        "id": "sample-47",
+        "kind": "expense",
+        "date": "2026-09-03",
+        "amountKRW": 462100,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-09",
+        "date": "2026-09-05",
+        "plan": { "planId": "sample-rent", "month": "2026-09" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-49",
+        "kind": "expense",
+        "date": "2026-09-10",
+        "amountKRW": 125500,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      { "id": "sample-50", "kind": "expense", "date": "2026-09-14", "amountKRW": 146800, "categoryId": "expense.shopping", "tagIds": [] },
+      { "id": "sample-48", "kind": "expense", "date": "2026-09-18", "amountKRW": 319900, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-51",
+        "kind": "expense",
+        "date": "2026-09-21",
+        "amountKRW": 40500,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-09",
+        "date": "2026-09-25",
+        "plan": { "planId": "sample-salary", "month": "2026-09" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-09",
+        "date": "2026-09-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-09" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 22,
+        "price": 22305,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-09",
+        "date": "2026-09-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-09" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 3,
+        "price": 77910,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-09",
+        "date": "2026-09-26",
+        "plan": { "planId": "sample-voo", "month": "2026-09" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.4803,
+        "price": 623.33,
+        "currency": "USD",
+        "fxRate": 1335.85
+      },
+      {
+        "id": "sample-52",
+        "kind": "expense",
+        "date": "2026-10-03",
+        "amountKRW": 320600,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-10",
+        "date": "2026-10-05",
+        "plan": { "planId": "sample-rent", "month": "2026-10" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-54",
+        "kind": "expense",
+        "date": "2026-10-10",
+        "amountKRW": 122700,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      {
+        "id": "sample-71",
+        "kind": "trade",
+        "date": "2026-10-12",
+        "symbol": "005930.KS",
+        "side": "sell",
+        "quantity": 5,
+        "price": 176190,
+        "currency": "KRW",
+        "fxRate": 1,
+        "tagIds": []
+      },
+      { "id": "sample-55", "kind": "expense", "date": "2026-10-14", "amountKRW": 374900, "categoryId": "expense.shopping", "tagIds": [] },
+      { "id": "sample-53", "kind": "expense", "date": "2026-10-18", "amountKRW": 222100, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-57",
+        "kind": "income",
+        "date": "2026-10-20",
+        "amountKRW": 38000,
+        "categoryId": "income.dividend",
+        "memo": "분기 배당",
+        "tagIds": []
+      },
+      {
+        "id": "sample-56",
+        "kind": "expense",
+        "date": "2026-10-21",
+        "amountKRW": 230800,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-10",
+        "date": "2026-10-25",
+        "plan": { "planId": "sample-salary", "month": "2026-10" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-10",
+        "date": "2026-10-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-10" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 22,
+        "price": 22495,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-10",
+        "date": "2026-10-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-10" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 3,
+        "price": 78570,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-10",
+        "date": "2026-10-26",
+        "plan": { "planId": "sample-voo", "month": "2026-10" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.4756,
+        "price": 628.6,
+        "currency": "USD",
+        "fxRate": 1337.76
+      },
+      {
+        "id": "sample-58",
+        "kind": "expense",
+        "date": "2026-11-03",
+        "amountKRW": 477100,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-11",
+        "date": "2026-11-05",
+        "plan": { "planId": "sample-rent", "month": "2026-11" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      },
+      {
+        "id": "sample-60",
+        "kind": "expense",
+        "date": "2026-11-10",
+        "amountKRW": 104300,
+        "categoryId": "expense.transport",
+        "memo": "교통카드",
+        "tagIds": ["sample-tag-commute"]
+      },
+      { "id": "sample-61", "kind": "expense", "date": "2026-11-14", "amountKRW": 86800, "categoryId": "expense.shopping", "tagIds": [] },
+      {
+        "id": "sample-63",
+        "kind": "income",
+        "date": "2026-11-15",
+        "amountKRW": 450000,
+        "categoryId": "income.side",
+        "memo": "외주 작업",
+        "tagIds": []
+      },
+      { "id": "sample-59", "kind": "expense", "date": "2026-11-18", "amountKRW": 250500, "categoryId": "expense.food", "tagIds": [] },
+      {
+        "id": "sample-62",
+        "kind": "expense",
+        "date": "2026-11-21",
+        "amountKRW": 151800,
+        "categoryId": "expense.leisure",
+        "tagIds": ["sample-tag-date"]
+      },
+      {
+        "id": "plan:sample-salary:2026-11",
+        "date": "2026-11-25",
+        "plan": { "planId": "sample-salary", "month": "2026-11" },
+        "tagIds": [],
+        "kind": "income",
+        "amountKRW": 3800000,
+        "categoryId": "income.salary"
+      },
+      {
+        "id": "plan:sample-sp500:2026-11",
+        "date": "2026-11-26",
+        "plan": { "planId": "sample-sp500", "month": "2026-11" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "360750.KS",
+        "side": "buy",
+        "quantity": 22,
+        "price": 22045,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-kodex:2026-11",
+        "date": "2026-11-26",
+        "plan": { "planId": "sample-kodex", "month": "2026-11" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "069500.KS",
+        "side": "buy",
+        "quantity": 3,
+        "price": 77000,
+        "currency": "KRW",
+        "fxRate": 1
+      },
+      {
+        "id": "plan:sample-voo:2026-11",
+        "date": "2026-11-26",
+        "plan": { "planId": "sample-voo", "month": "2026-11" },
+        "tagIds": [],
+        "kind": "trade",
+        "symbol": "VOO",
+        "side": "buy",
+        "quantity": 0.4874,
+        "price": 616.05,
+        "currency": "USD",
+        "fxRate": 1332.15
+      },
+      {
+        "id": "sample-64",
+        "kind": "expense",
+        "date": "2026-12-03",
+        "amountKRW": 410000,
+        "categoryId": "expense.food",
+        "memo": "장보기·외식",
+        "tagIds": []
+      },
+      {
+        "id": "plan:sample-rent:2026-12",
+        "date": "2026-12-05",
+        "plan": { "planId": "sample-rent", "month": "2026-12" },
+        "tagIds": [],
+        "kind": "expense",
+        "amountKRW": 650000,
+        "categoryId": "expense.housing"
+      }
+    ],
+    "plans": [
+      {
+        "id": "sample-rent",
+        "dayOfMonth": 5,
+        "active": true,
+        "template": { "kind": "expense", "amountKRW": 650000, "categoryId": "expense.housing", "tagIds": [] }
+      },
+      {
+        "id": "sample-salary",
+        "dayOfMonth": 25,
+        "active": true,
+        "template": { "kind": "income", "amountKRW": 3800000, "categoryId": "income.salary", "tagIds": [] }
+      },
+      {
+        "id": "sample-sp500",
+        "dayOfMonth": 26,
+        "active": true,
+        "template": { "kind": "invest", "symbol": "360750.KS", "amountKRW": 500000, "tagIds": [] }
+      },
+      {
+        "id": "sample-kodex",
+        "dayOfMonth": 26,
+        "active": true,
+        "template": { "kind": "invest", "symbol": "069500.KS", "amountKRW": 300000, "tagIds": [] }
+      },
+      {
+        "id": "sample-voo",
+        "dayOfMonth": 26,
+        "active": true,
+        "template": { "kind": "invest", "symbol": "VOO", "amountKRW": 400000, "tagIds": [] }
+      }
+    ],
+    "instruments": {
+      "360750.KS": { "symbol": "360750.KS", "name": "TIGER 미국S&P500", "currency": "KRW", "kind": "etf" },
+      "069500.KS": { "symbol": "069500.KS", "name": "KODEX 200", "currency": "KRW", "kind": "etf" },
+      "VOO": { "symbol": "VOO", "name": "Vanguard S&P 500 ETF", "currency": "USD", "kind": "etf" },
+      "005930.KS": { "symbol": "005930.KS", "name": "삼성전자", "currency": "KRW", "kind": "stock" }
+    },
+    "quotes": {
+      "360750.KS": { "symbol": "360750.KS", "price": 23720, "currency": "KRW", "asOf": "2026-12-09T06:30:00.000Z", "source": "manual" },
+      "069500.KS": { "symbol": "069500.KS", "price": 82855, "currency": "KRW", "asOf": "2026-12-09T06:30:00.000Z", "source": "manual" },
+      "VOO": { "symbol": "VOO", "price": 662.89, "currency": "USD", "asOf": "2026-12-09T06:30:00.000Z", "source": "manual" },
+      "005930.KS": { "symbol": "005930.KS", "price": 185800, "currency": "KRW", "asOf": "2026-12-09T06:30:00.000Z", "source": "manual" },
+      "KRW=X": { "symbol": "KRW=X", "price": 1319.58, "currency": "KRW", "asOf": "2026-12-09T06:30:00.000Z", "source": "manual" }
+    },
+    "settings": {
+      "openingCashKRW": 15000000,
+      "hideAmounts": true,
+      "appLock": true,
+      "ledgerMonths": "brief",
+      "projection": { "annualReturnPct": 6, "years": 20, "monthlyContributionKRW": null, "base": "netWorth" }
+    },
+    "categories": [
+      { "id": "income.salary", "kind": "income", "name": "월급", "order": 0, "builtin": true, "hidden": false },
+      { "id": "income.side", "kind": "income", "name": "부수입", "order": 1, "builtin": true, "hidden": false },
+      { "id": "income.dividend", "kind": "income", "name": "배당·이자", "order": 2, "builtin": true, "hidden": false },
+      { "id": "income.other", "kind": "income", "name": "기타 수입", "order": 3, "builtin": true, "hidden": false },
+      { "id": "expense.food", "kind": "expense", "name": "식비", "order": 0, "builtin": true, "hidden": false },
+      { "id": "expense.housing", "kind": "expense", "name": "주거·통신", "order": 1, "builtin": true, "hidden": false },
+      { "id": "expense.transport", "kind": "expense", "name": "교통", "order": 2, "builtin": true, "hidden": false },
+      { "id": "expense.shopping", "kind": "expense", "name": "쇼핑", "order": 3, "builtin": true, "hidden": false },
+      { "id": "expense.leisure", "kind": "expense", "name": "여가", "order": 4, "builtin": true, "hidden": false },
+      { "id": "expense.health", "kind": "expense", "name": "의료", "order": 5, "builtin": true, "hidden": false },
+      { "id": "expense.education", "kind": "expense", "name": "교육", "order": 6, "builtin": true, "hidden": false },
+      { "id": "expense.other", "kind": "expense", "name": "기타", "order": 7, "builtin": true, "hidden": false }
+    ],
+    "tags": [
+      { "id": "sample-tag-commute", "name": "출퇴근", "color": "blue" },
+      { "id": "sample-tag-date", "name": "데이트", "color": "pink" }
+    ],
+    "favorites": [],
+    "lastUsed": {
+      "kind": "expense",
+      "income": { "categoryId": "income.salary", "tagIds": [] },
+      "expense": { "categoryId": "expense.food", "tagIds": [] },
+      "trade": { "tagIds": [] }
+    }
+  },
+  "version": 2
+}

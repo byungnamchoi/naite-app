@@ -1,4 +1,4 @@
-// What the notices say about data sources, shared by the app (env.ts) and the web pages (site.ts).
+// What the notices and 설정 say about data sources, shared by the app (env.ts) and the web pages (site.ts).
 // Pure: no React, no device APIs, so scripts/build-site.mjs can run it under Node.
 
 import type { DataSources, SourceFacts } from '@/config/data-sources';

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { categoryTotals, monthlyCashflow } from './cashflow';
 import V1_BLOB from './fixtures/ledger-v1-sample.json';
+import V2_BLOB from './fixtures/ledger-v2-sample.json';
+import { usdKrw } from './fx';
 import { NAMES } from './fixtures/names';
 import { LEDGER_VERSION, migrateLedger } from './migrate';
 import { holdings } from './portfolio';
@@ -18,15 +20,18 @@ const V1 = structuredClone(V1_BLOB) as unknown as {
   version: number;
 };
 
-/** The v2 load path the store runs: migrate, then validate. */
-const load = (state: unknown, version: number) => parseLedgerData(migrateLedger(state, version, NAMES), NAMES);
+/** When the tests' migrations run. */
+const NOW = new Date('2026-12-09T07:00:00.000Z');
+
+/** The load path the store runs: migrate, then validate. */
+const load = (state: unknown, version: number, now = NOW) => parseLedgerData(migrateLedger(state, version, NAMES, now), NAMES);
 
 describe('migrateLedger v1 → v2 on the persisted sample blob', () => {
   const { data, dropped } = load(V1.state, V1.version);
 
   it('keeps every entry, plan, instrument and quote', () => {
     expect(V1.version).toBe(1);
-    expect(LEDGER_VERSION).toBe(2);
+    expect(LEDGER_VERSION).toBe(3);
     expect(dropped).toBe(0);
     expect(data.entries).toHaveLength(V1.state.entries.length);
     expect(data.entries.map((e) => e.id)).toEqual(V1.state.entries.map((e) => e.id));
@@ -76,12 +81,12 @@ describe('migrateLedger v1 → v2 on the persisted sample blob', () => {
   });
 
   it('is idempotent: migrating the result again changes nothing', () => {
-    const once = migrateLedger(V1.state, 1, NAMES);
-    const twice = migrateLedger(once, 1, NAMES);
+    const once = migrateLedger(V1.state, 1, NAMES, NOW);
+    const twice = migrateLedger(once, 1, NAMES, NOW);
     expect(twice).toEqual(once);
-    expect(load(twice, 2).data).toEqual(data);
+    expect(load(twice, 1).data).toEqual(data);
     // A current blob loads through the same path unchanged.
-    expect(load(JSON.parse(JSON.stringify(data)), 2).data).toEqual(data);
+    expect(load(JSON.parse(JSON.stringify(data)), LEDGER_VERSION).data).toEqual(data);
   });
 });
 
@@ -133,7 +138,60 @@ describe('migrateLedger with categories v1 did not know', () => {
   });
 
   it('is idempotent here too', () => {
-    const once = migrateLedger(blob, 1, NAMES);
-    expect(migrateLedger(once, 1, NAMES)).toEqual(once);
+    const once = migrateLedger(blob, 1, NAMES, NOW);
+    expect(migrateLedger(once, 1, NAMES, NOW)).toEqual(once);
+  });
+});
+
+/**
+ * A real v2 blob: `{ state, version: 2 }` as zustand persisted it, from the v2 sample generator
+ * before the v3 schema existed (123 entries, a USD/KRW rate typed at 2026-12-09T06:30Z), with
+ * 금액 숨기기, 앱 잠금 and 간략히 turned on.
+ */
+const V2 = structuredClone(V2_BLOB) as unknown as {
+  state: Record<string, unknown> & { settings: Record<string, unknown> };
+  version: number;
+};
+
+describe('migrateLedger v2 → v3 on the persisted sample blob', () => {
+  const { data, dropped } = load(V2.state, V2.version);
+
+  it('loads every record and choice exactly as stored', () => {
+    expect(V2.version).toBe(2);
+    expect(dropped).toBe(0);
+    const { fx, settings, ...rest } = data;
+    const { settings: before, ...stored } = V2.state;
+    expect(rest).toEqual(stored);
+    expect(settings).toEqual({ ...before, autoFx: true, autoFxSince: NOW.toISOString() });
+    expect(settings).toMatchObject({ hideAmounts: true, appLock: true, ledgerMonths: 'brief' });
+    expect(fx).toBeNull();
+  });
+
+  it('values dollar holdings as before until reference rates arrive, then with them', () => {
+    const before = usdKrw(data, true);
+    expect(before).toMatchObject({ source: 'manual', rate: 1319.58 });
+    // The upgrade chose automatic rates after that rate was typed, so the first reference rate replaces it.
+    const fx = { date: '2026-12-09', fetchedAt: '2026-12-09T08:00:00.000Z', krw: { USD: 1317.59, JPY: 820.14, EUR: 1429.84 } };
+    expect(usdKrw({ ...data, fx: fx as typeof data.fx }, true)).toMatchObject({ source: 'reference', rate: 1317.59 });
+  });
+
+  it('is idempotent: migrating again, later, changes nothing', () => {
+    const once = migrateLedger(V2.state, 2, NAMES, NOW);
+    expect(migrateLedger(once, 2, NAMES, new Date('2026-12-10T00:00:00.000Z'))).toEqual(once);
+    expect(load(once, 2, new Date('2026-12-10T00:00:00.000Z')).data).toEqual(data);
+  });
+
+  it('keeps a choice already made, and treats a null time as no choice', () => {
+    const made = { ...V2.state, settings: { ...V2.state.settings, autoFx: false, autoFxSince: '2026-12-01T00:00:00.000Z' } };
+    expect(load(made, 2).data.settings).toMatchObject({ autoFx: false, autoFxSince: '2026-12-01T00:00:00.000Z' });
+    // Only a newer build's defaults could have written null into a v2 blob.
+    const defaults = { ...V2.state, settings: { ...V2.state.settings, autoFx: true, autoFxSince: null } };
+    expect(load(defaults, 2).data.settings.autoFxSince).toBe(NOW.toISOString());
+  });
+
+  it('takes a v1 blob all the way', () => {
+    const { data: fromV1 } = load(V1.state, 1);
+    expect(fromV1.settings).toMatchObject({ autoFx: true, autoFxSince: NOW.toISOString() });
+    expect(fromV1.fx).toBeNull();
   });
 });

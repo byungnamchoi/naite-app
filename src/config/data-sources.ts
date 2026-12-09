@@ -1,26 +1,27 @@
-// Where this build gets prices, the USD/KRW rate and instrument search from, and whether the
-// KRX listing ships with it. Chosen at build time with EXPO_PUBLIC_NAITE_* environment variables
-// (README "가격과 시세 출처 설정"); unset means the defaults below: the user types prices and the
-// rate, search stays on the device, nothing leaves it. Pure TypeScript with no imports: the app,
-// the tests and scripts/build-site.mjs read the same file, so the legal pages describe the same build.
+// Where this build gets prices, reference exchange rates and instrument search from, and whether
+// the KRX listing ships with it. Chosen at build time with EXPO_PUBLIC_NAITE_* environment
+// variables (README "가격과 시세 출처 설정"); unset means the defaults below: the user types
+// prices, reference rates come from Frankfurter while 환율 자동으로 받기 is on, search stays on
+// the device. Pure TypeScript with no imports: the app, the tests and scripts/build-site.mjs read
+// the same file, so the legal pages describe the same build.
 
 /** What a remote source can be asked for. */
 export type Slot = 'quotes' | 'fx' | 'search';
 
+/**
+ * `unofficial`: an undocumented endpoint whose terms do not allow this use, so it is for
+ * development and personal builds only and a store build refuses it (assertReleasable).
+ * `public`: a documented public API whose terms allow this use, in any build.
+ */
+export type Access = 'unofficial' | 'public';
+
 type ProviderSpec = {
   /** Named in 시세·데이터 안내, 개인정보 처리방침 and 상표 안내. */
   name: string;
-  /**
-   * `unofficial`: an undocumented public endpoint whose terms do not allow this use, so it is for
-   * development and personal builds only and a store build refuses it (assertReleasable).
-   * `proxy`: our own server in front of an official API.
-   */
-  access: 'unofficial' | 'proxy';
+  access: Access;
   serves: readonly Slot[];
-  /** The proxy's base URL comes from EXPO_PUBLIC_NAITE_FX_URL; it holds the API key, the app never does. */
-  needsUrl: boolean;
-  /** Fixed host, for the privacy policy. A proxy's host is read from its URL. */
-  host: string | null;
+  /** Where requests go, for the privacy policy. */
+  host: string;
 };
 
 /**
@@ -32,17 +33,16 @@ export const PROVIDERS = {
   'yahoo-unofficial': {
     name: 'Yahoo Finance',
     access: 'unofficial',
-    serves: ['quotes', 'fx', 'search'],
-    needsUrl: false,
+    serves: ['quotes', 'search'],
     host: 'query1.finance.yahoo.com',
   },
-  // Reserved: the 한국수출입은행 exchange-rate API behind our own server (it needs an API key).
-  'exim-proxy': {
-    name: '한국수출입은행',
-    access: 'proxy',
+  // Reference rates blended from central banks (frankfurter.dev): no key, use in apps allowed,
+  // including paid ones; attribution appreciated, not required (checked 2026-12-09).
+  frankfurter: {
+    name: 'Frankfurter',
+    access: 'public',
     serves: ['fx'],
-    needsUrl: true,
-    host: null,
+    host: 'api.frankfurter.dev',
   },
 } as const satisfies Record<string, ProviderSpec>;
 
@@ -52,12 +52,12 @@ export type ProviderFor<S extends Slot> = {
   [K in ProviderId]: S extends (typeof PROVIDERS)[K]['serves'][number] ? K : never;
 }[ProviderId];
 
-export type Remote<S extends Slot> = { provider: ProviderFor<S>; baseUrl: string | null };
+export type Remote<S extends Slot> = { provider: ProviderFor<S> };
 
 export type DataSources = {
   /** `manual`: the user types every price, nothing is fetched. */
   quotes: 'manual' | Remote<'quotes'>;
-  /** `manual`: the user types the USD/KRW rate (or a USD trade's rate is used). */
+  /** `manual`: no reference rates; the user types the USD/KRW rate (or a USD trade's rate is used). */
   fx: 'manual' | Remote<'fx'>;
   /** `off`: instrument search covers only what ships with the app. */
   search: 'off' | Remote<'search'>;
@@ -66,18 +66,22 @@ export type DataSources = {
 };
 
 /**
- * No variables set: prices and the rate typed by hand, search on the device only, the KRX listing
- * included. Nothing leaves the device. Also what an unreadable value falls back to, field by field.
+ * No variables set, and the store build: prices typed by hand, reference rates from Frankfurter
+ * (the only request, and only while 환율 자동으로 받기 is on), search on the device only, the
+ * KRX listing included.
  */
-export const DEFAULT_SOURCES: DataSources = { quotes: 'manual', fx: 'manual', search: 'off', krxListing: true };
+export const DEFAULT_SOURCES: DataSources = { quotes: 'manual', fx: { provider: 'frankfurter' }, search: 'off', krxListing: true };
 
-const yahoo = { provider: 'yahoo-unofficial', baseUrl: null } as const;
+/** No request at all: every slot local. What an unreadable value falls back to, field by field. */
+export const LOCAL_SOURCES: DataSources = { quotes: 'manual', fx: 'manual', search: 'off', krxListing: true };
+
+const yahoo = { provider: 'yahoo-unofficial' } as const;
 
 /**
- * Development and personal use only: everything from Yahoo, as the app worked before prices
- * became manual. Turned on only by setting the three variables to yahoo-unofficial.
+ * Development and personal use only: prices and search from Yahoo, as the app worked before
+ * prices became manual. Turned on only by setting both variables to yahoo-unofficial.
  */
-export const PERSONAL_YAHOO_SOURCES: DataSources = { quotes: yahoo, fx: yahoo, search: yahoo, krxListing: true };
+export const PERSONAL_YAHOO_SOURCES: DataSources = { ...DEFAULT_SOURCES, quotes: yahoo, search: yahoo };
 
 /**
  * `store`: a build for the App Store or Google Play (the production EAS profile sets
@@ -89,7 +93,6 @@ export type Release = 'store' | 'personal';
 export type RawSources = {
   quotes?: string;
   fx?: string;
-  fxUrl?: string;
   search?: string;
   krxListing?: string;
   release?: string;
@@ -102,7 +105,6 @@ export type RawSources = {
 export const envSources = (): RawSources => ({
   quotes: process.env.EXPO_PUBLIC_NAITE_QUOTES,
   fx: process.env.EXPO_PUBLIC_NAITE_FX,
-  fxUrl: process.env.EXPO_PUBLIC_NAITE_FX_URL,
   search: process.env.EXPO_PUBLIC_NAITE_SEARCH,
   krxListing: process.env.EXPO_PUBLIC_NAITE_KRX_LISTING,
   release: process.env.EXPO_PUBLIC_NAITE_RELEASE,
@@ -110,26 +112,10 @@ export const envSources = (): RawSources => ({
 
 const isProvider = (x: string): x is ProviderId => Object.prototype.hasOwnProperty.call(PROVIDERS, x);
 
-/**
- * HTTPS, a host, an optional port and path; no credentials, query or fragment, so the client can
- * append its own path. A pattern rather than `URL`, which React Native implements only in part.
- */
-const BASE_URL_RE = /^https:\/\/([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?)(\/[A-Za-z0-9._~/-]*)?$/i;
-
-function parseUrl(raw: string | undefined): string | null {
-  const s = raw?.trim();
-  return s && BASE_URL_RE.test(s) ? s.replace(/\/+$/, '') : null;
-}
-
-const hostOf = (baseUrl: string) => BASE_URL_RE.exec(baseUrl)?.[1] ?? '';
-
-function parseRemote<S extends Slot>(slot: S, value: string, url: string | undefined): Remote<S> | string {
+function parseRemote<S extends Slot>(slot: S, value: string): Remote<S> | string {
   if (!isProvider(value)) return `${value} is not a known source (${Object.keys(PROVIDERS).join(', ')})`;
   const spec: ProviderSpec = PROVIDERS[value];
-  if (!spec.serves.includes(slot)) return `${value} does not provide ${slot}`;
-  if (!spec.needsUrl) return { provider: value as ProviderFor<S>, baseUrl: null };
-  const baseUrl = parseUrl(url);
-  return baseUrl ? { provider: value as ProviderFor<S>, baseUrl } : `${value} needs EXPO_PUBLIC_NAITE_FX_URL as an https:// base URL`;
+  return spec.serves.includes(slot) ? { provider: value as ProviderFor<S> } : `${value} does not provide ${slot}`;
 }
 
 export type ParsedSources = { sources: DataSources; release: Release; errors: string[] };
@@ -147,12 +133,11 @@ export function parseSources(raw: RawSources): ParsedSources {
     value: string | undefined,
     local: L,
     fallback: L | Remote<S>,
-    url?: string,
   ): L | Remote<S> => {
     const v = value?.trim();
     if (!v) return fallback;
     if (v === local) return local;
-    const r = parseRemote(slot, v, url);
+    const r = parseRemote(slot, v);
     if (typeof r === 'string') {
       errors.push(`EXPO_PUBLIC_NAITE_${slot.toUpperCase()}: ${r}`);
       return local;
@@ -167,7 +152,7 @@ export function parseSources(raw: RawSources): ParsedSources {
   return {
     sources: {
       quotes: pick('quotes', raw.quotes, 'manual', DEFAULT_SOURCES.quotes),
-      fx: pick('fx', raw.fx, 'manual', DEFAULT_SOURCES.fx, raw.fxUrl),
+      fx: pick('fx', raw.fx, 'manual', DEFAULT_SOURCES.fx),
       search: pick('search', raw.search, 'off', DEFAULT_SOURCES.search),
       krxListing: listing !== 'off',
     },
@@ -204,14 +189,12 @@ export function assertReleasable(s: DataSources, release: Release): void {
 export type Capabilities = {
   /** Fetch instrument prices: refresh button, pull to refresh, refresh on open, a first price for a new instrument. */
   fetchQuotes: boolean;
-  /** Fetch the USD/KRW rate. */
+  /** Fetch reference exchange rates, while the user keeps 환율 자동으로 받기 on (Settings.autoFx). */
   fetchFx: boolean;
-  /** Either of the two: there is something to refresh. */
-  refresh: boolean;
   /** Send Latin search text to a remote search, and confirm a typed code by fetching its price. */
   searchRemotely: boolean;
   krxListing: boolean;
-  /** Any request at all leaves the device. */
+  /** Any request at all can leave the device. */
   network: boolean;
 };
 
@@ -219,36 +202,24 @@ export function capabilities(s: DataSources): Capabilities {
   const fetchQuotes = s.quotes !== 'manual';
   const fetchFx = s.fx !== 'manual';
   const searchRemotely = s.search !== 'off';
-  return {
-    fetchQuotes,
-    fetchFx,
-    refresh: fetchQuotes || fetchFx,
-    searchRemotely,
-    krxListing: s.krxListing,
-    network: fetchQuotes || fetchFx || searchRemotely,
-  };
+  return { fetchQuotes, fetchFx, searchRemotely, krxListing: s.krxListing, network: fetchQuotes || fetchFx || searchRemotely };
 }
 
-/** What one remote source receives from the device. */
-export type Sent = 'symbols' | 'fxCode' | 'searchText' | 'fxRequest';
-export type Recipient = { name: string; access: 'unofficial' | 'proxy'; host: string; sends: Sent[] };
+/** What one remote source receives from the device. `fxCodes`: only while 환율 자동으로 받기 is on. */
+export type Sent = 'symbols' | 'searchText' | 'fxCodes';
+export type Recipient = { name: string; access: Access; host: string; sends: Sent[] };
 
 /** Who receives what, one entry per source in the order first used; empty when nothing leaves. */
 export function recipients(s: DataSources): Recipient[] {
   const out = new Map<ProviderId, Recipient>();
   const add = (r: Remote<Slot>, sent: Sent) => {
     const spec: ProviderSpec = PROVIDERS[r.provider];
-    const entry = out.get(r.provider) ?? {
-      name: spec.name,
-      access: spec.access,
-      host: spec.host ?? (r.baseUrl ? hostOf(r.baseUrl) : ''),
-      sends: [],
-    };
+    const entry = out.get(r.provider) ?? { name: spec.name, access: spec.access, host: spec.host, sends: [] };
     entry.sends.push(sent);
     out.set(r.provider, entry);
   };
   if (s.quotes !== 'manual') add(s.quotes, 'symbols');
-  if (s.fx !== 'manual') add(s.fx, PROVIDERS[s.fx.provider].access === 'proxy' ? 'fxRequest' : 'fxCode');
+  if (s.fx !== 'manual') add(s.fx, 'fxCodes');
   if (s.search !== 'off') add(s.search, 'searchText');
   return [...out.values()];
 }
@@ -258,8 +229,8 @@ export type ListingFacts = { date: string; source: string; count: number };
 
 /** Everything the notices say about data sources, so their text follows the build. */
 export type SourceFacts = {
-  quotes: { name: string; access: 'unofficial' | 'proxy' } | null;
-  fx: { name: string; access: 'unofficial' | 'proxy' } | null;
+  quotes: { name: string; access: Access } | null;
+  fx: { name: string; access: Access } | null;
   search: { name: string } | null;
   listing: ListingFacts | null;
   /** The hand-made US list, which ships in every build. */
@@ -279,9 +250,9 @@ export function sourceFacts(s: DataSources, listing: ListingFacts | null, usCoun
   };
 }
 
-/** One line for logs and page metadata, e.g. "quotes=manual fx=manual search=off listing=on". */
+/** One line for logs and page metadata, e.g. "quotes=manual fx=frankfurter search=off listing=on". */
 export function describeSources(s: DataSources): string {
-  const r = (x: 'manual' | 'off' | Remote<Slot>) => (typeof x === 'string' ? x : x.baseUrl ? `${x.provider}@${x.baseUrl}` : x.provider);
+  const r = (x: 'manual' | 'off' | Remote<Slot>) => (typeof x === 'string' ? x : x.provider);
   return `quotes=${r(s.quotes)} fx=${r(s.fx)} search=${r(s.search)} listing=${s.krxListing ? 'on' : 'off'}`;
 }
 

@@ -1,11 +1,10 @@
 // Unofficial Yahoo Finance endpoints. Untrusted input: every field is checked.
 
 import type { Currency, Instrument, InstrumentKind } from '@/domain/types';
-import { USDKRW_SYMBOL } from '@/domain/types';
 import { cleanText, inBounds, LIMITS, parseSymbol, TEXT_LIMITS } from '@/domain/validate';
 
 import { fetchJson } from './http';
-import type { FxClient, PriceProvider, QuoteResult } from './provider';
+import type { PriceProvider, QuoteResult } from './provider';
 import { PriceError } from './provider';
 
 const BASE = 'https://query1.finance.yahoo.com';
@@ -85,9 +84,4 @@ export const yahooProvider: PriceProvider = {
     const json = await fetchJson(`${BASE}/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0&listsCount=0`);
     return parseSearch(json);
   },
-};
-
-/** USD/KRW from the same chart endpoint (KRW=X). */
-export const yahooFx: FxClient = {
-  usdKrw: async () => (await yahooProvider.quote(USDKRW_SYMBOL)).quote,
 };

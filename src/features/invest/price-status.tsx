@@ -2,8 +2,12 @@ import { CircleAlert, ListOrdered, RefreshCw } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { CAN } from '@/config/data-sources';
-import type { FxRate, Position } from '@/domain/portfolio';
-import { formatAsOf, formatNumber, formatQuoteWhen } from '@/lib/format';
+import type { FxRate } from '@/domain/fx';
+import { autoFxOn } from '@/domain/fx';
+import type { Position } from '@/domain/portfolio';
+import { rateLine } from '@/features/fx/rate-line';
+import { formatAsOf } from '@/lib/format';
+import { useLedger } from '@/store/ledger';
 import { refreshQuotes, usePriceStatus } from '@/store/prices';
 import { ko } from '@/strings/ko';
 import { Alert } from '@/ui/alert';
@@ -14,16 +18,15 @@ import { KEEP_WORDS } from '@/ui/typography';
 
 import { openPrices, PriceReminder } from './price-reminder';
 
-/** The rate in use, where it came from and when: "직접 입력한 환율 1,385.20원 · 12월 9일". */
-const fxLine = (fx: FxRate) => ko.invest.fxLine(ko.rateSource[fx.source], formatNumber(fx.rate, 2), formatQuoteWhen(fx));
-
 /**
  * Where prices stand. A build that fetches: refreshing, refreshed, or failed with the last known
  * prices kept, and a refresh button. A build that does not: what it does instead, a reminder when
- * a typed price is getting old, and 가격 한꺼번에 입력.
+ * a typed price is getting old, and 가격 한꺼번에 입력. Under it, the USD/KRW rate in use and
+ * where it came from ("참고 환율 1,317.59원 · 12월 9일 기준").
  */
 export function PriceStatus({ fx, positions }: { fx: FxRate | null; positions: readonly Position[] }) {
   const status = usePriceStatus((s) => s.status);
+  const autoFx = useLedger((s) => autoFxOn(s.settings, CAN.fetchFx));
   const heldUsd = positions.some((p) => p.currency === 'USD');
 
   return (
@@ -48,15 +51,15 @@ export function PriceStatus({ fx, positions }: { fx: FxRate | null; positions: r
           ) : null}
           {fx ? (
             <Text size="xs" tone="muted-foreground" {...KEEP_WORDS}>
-              {fxLine(fx)}
+              {rateLine(fx)}
             </Text>
-          ) : !CAN.fetchFx && heldUsd ? (
+          ) : !autoFx && heldUsd ? (
             <Text size="xs" tone="muted-foreground" {...KEEP_WORDS}>
               {ko.invest.fxNone}
             </Text>
           ) : null}
         </View>
-        {CAN.refresh ? (
+        {CAN.fetchQuotes ? (
           <Button
             label={ko.common.refresh}
             icon={RefreshCw}
@@ -67,7 +70,7 @@ export function PriceStatus({ fx, positions }: { fx: FxRate | null; positions: r
           />
         ) : null}
       </View>
-      {CAN.fetchQuotes && CAN.fetchFx ? null : (
+      {CAN.fetchQuotes && autoFx ? null : (
         <Button label={ko.invest.setPrices} hint={ko.invest.setPricesHint} icon={ListOrdered} variant="outline" onPress={openPrices} />
       )}
     </View>

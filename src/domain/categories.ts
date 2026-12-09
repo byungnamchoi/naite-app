@@ -6,6 +6,8 @@ export const TRADE_SIDES = ['buy', 'sell'] as const;
 export const PLAN_KINDS = ['invest', 'income', 'expense'] as const;
 export const INSTRUMENT_KINDS = ['stock', 'etf'] as const;
 export const CURRENCIES = ['KRW', 'USD'] as const;
+/** Currencies whose reference rate against 원 the app shows. Only USD is also a holding currency. */
+export const FX_CURRENCIES = ['USD', 'JPY', 'EUR'] as const;
 
 /**
  * The categories every ledger starts with, per kind, in display order. Their ids are

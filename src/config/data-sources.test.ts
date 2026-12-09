@@ -6,6 +6,7 @@ import {
   capabilities,
   DEFAULT_SOURCES,
   describeSources,
+  LOCAL_SOURCES,
   parseSources,
   PERSONAL_YAHOO_SOURCES,
   recipients,
@@ -16,18 +17,27 @@ import {
 const LISTING = { date: '2026년 12월 8일', source: 'KIS master files', count: 3972 };
 
 describe('parseSources', () => {
-  it('is manual when nothing is set: prices typed by hand, nothing leaves the device', () => {
+  it('fetches only reference rates when nothing is set: prices typed by hand, search on the device', () => {
     expect(parseSources({})).toEqual({ sources: DEFAULT_SOURCES, release: 'personal', errors: [] });
     expect(parseSources({ quotes: '', fx: ' ', search: undefined, krxListing: '' }).sources).toEqual(DEFAULT_SOURCES);
-    expect(describeSources(DEFAULT_SOURCES)).toBe('quotes=manual fx=manual search=off listing=on');
-    expect(parseSources({ quotes: 'manual', fx: 'manual', search: 'off' }).sources).toEqual(DEFAULT_SOURCES);
+    expect(describeSources(DEFAULT_SOURCES)).toBe('quotes=manual fx=frankfurter search=off listing=on');
+    expect(parseSources({ quotes: 'manual', fx: 'frankfurter', search: 'off' }).sources).toEqual(DEFAULT_SOURCES);
     expect(parseSources({ krxListing: 'off' }).sources.krxListing).toBe(false);
   });
 
-  it('turns Yahoo on only when each variable names it', () => {
-    const r = parseSources({ quotes: 'yahoo-unofficial', fx: 'yahoo-unofficial', search: 'yahoo-unofficial' });
+  it('makes no request at all with the rate set to manual', () => {
+    const r = parseSources({ fx: 'manual' });
+    expect(r).toEqual({ sources: LOCAL_SOURCES, release: 'personal', errors: [] });
+    expect(describeSources(r.sources)).toBe('quotes=manual fx=manual search=off listing=on');
+    expect(capabilities(r.sources).network).toBe(false);
+  });
+
+  it('turns Yahoo on only when each variable names it, and never for rates', () => {
+    const r = parseSources({ quotes: 'yahoo-unofficial', search: 'yahoo-unofficial' });
     expect(r).toEqual({ sources: PERSONAL_YAHOO_SOURCES, release: 'personal', errors: [] });
+    expect(PERSONAL_YAHOO_SOURCES.fx).toEqual({ provider: 'frankfurter' });
     expect(parseSources({ quotes: 'yahoo-unofficial' }).sources).toEqual({ ...DEFAULT_SOURCES, quotes: PERSONAL_YAHOO_SOURCES.quotes });
+    expect(parseSources({ fx: 'yahoo-unofficial' }).errors).toEqual(['EXPO_PUBLIC_NAITE_FX: yahoo-unofficial does not provide fx']);
   });
 
   it('reads the release, counting an unreadable one as a store build', () => {
@@ -38,31 +48,12 @@ describe('parseSources', () => {
     expect(typo.errors).toEqual(['EXPO_PUBLIC_NAITE_RELEASE: use store or personal, not "stor"']);
   });
 
-  it('takes the proxied official rate with an https base URL, trailing slash dropped', () => {
-    const r = parseSources({ fx: 'exim-proxy', fxUrl: 'https://fx.example.com/api/' });
-    expect(r.errors).toEqual([]);
-    expect(r.sources.fx).toEqual({ provider: 'exim-proxy', baseUrl: 'https://fx.example.com/api' });
-  });
-
-  it.each([
-    ['no URL', undefined],
-    ['plain http', 'http://fx.example.com'],
-    ['credentials', 'https://user:pw@fx.example.com'],
-    ['a query', 'https://fx.example.com/?key=secret'],
-    ['not a URL', 'fx.example.com'],
-  ])('refuses the proxy with %s and fetches no rate', (_, fxUrl) => {
-    const r = parseSources({ fx: 'exim-proxy', fxUrl });
-    expect(r.sources.fx).toBe('manual');
-    expect(r.errors).toHaveLength(1);
-    expect(r.errors[0]).toContain('EXPO_PUBLIC_NAITE_FX');
-  });
-
   it('falls back to no request, field by field, on a value it cannot read', () => {
-    const r = parseSources({ quotes: 'yahooo', fx: 'exim-proxy', search: 'exim-proxy', krxListing: 'of' });
-    expect(r.sources).toEqual({ quotes: 'manual', fx: 'manual', search: 'off', krxListing: true });
+    const r = parseSources({ quotes: 'yahooo', fx: 'exim-proxy', search: 'frankfurter', krxListing: 'of' });
+    expect(r.sources).toEqual(LOCAL_SOURCES);
     expect(r.errors).toHaveLength(4);
-    expect(r.errors.join('\n')).toMatch(/not a known source/);
-    expect(r.errors.join('\n')).toMatch(/does not provide search/);
+    expect(r.errors.join('\n')).toMatch(/exim-proxy is not a known source/);
+    expect(r.errors.join('\n')).toMatch(/frankfurter does not provide search/);
   });
 
   it('includes the listing unless it is exactly "off", the same rule the bundler applies', () => {
@@ -77,43 +68,51 @@ describe('capabilities', () => {
     expect(capabilities(PERSONAL_YAHOO_SOURCES)).toEqual({
       fetchQuotes: true,
       fetchFx: true,
-      refresh: true,
       searchRemotely: true,
       krxListing: true,
       network: true,
     });
   });
 
-  it('makes no request at all in the default build', () => {
-    const c = capabilities(DEFAULT_SOURCES);
-    expect(c).toMatchObject({ fetchQuotes: false, fetchFx: false, refresh: false, searchRemotely: false, network: false });
+  it('fetches reference rates alone in the default build', () => {
+    expect(capabilities(DEFAULT_SOURCES)).toEqual({
+      fetchQuotes: false,
+      fetchFx: true,
+      searchRemotely: false,
+      krxListing: true,
+      network: true,
+    });
   });
 
-  it('refreshes the rate alone when only the rate is fetched', () => {
-    const s: DataSources = { ...DEFAULT_SOURCES, fx: { provider: 'exim-proxy', baseUrl: 'https://fx.example.com' } };
-    expect(capabilities(s)).toMatchObject({ fetchQuotes: false, fetchFx: true, refresh: true, network: true });
+  it('makes no request at all with every slot local', () => {
+    expect(capabilities(LOCAL_SOURCES)).toMatchObject({ fetchQuotes: false, fetchFx: false, searchRemotely: false, network: false });
   });
 });
 
 describe('what leaves the device', () => {
-  it('is nothing in the default build', () => {
-    expect(recipients(DEFAULT_SOURCES)).toEqual([]);
+  it('is the currency codes to Frankfurter in the default build', () => {
+    const frankfurter = { name: 'Frankfurter', access: 'public', host: 'api.frankfurter.dev', sends: ['fxCodes'] };
+    expect(recipients(DEFAULT_SOURCES)).toEqual([frankfurter]);
     expect(sourceFacts(DEFAULT_SOURCES, LISTING, 62)).toEqual({
       quotes: null,
-      fx: null,
+      fx: { name: 'Frankfurter', access: 'public' },
       search: null,
       listing: LISTING,
       usCount: 62,
-      recipients: [],
+      recipients: [frankfurter],
     });
+  });
+
+  it('is nothing with every slot local', () => {
+    expect(recipients(LOCAL_SOURCES)).toEqual([]);
+    expect(sourceFacts(LOCAL_SOURCES, LISTING, 62)).toMatchObject({ quotes: null, fx: null, search: null, recipients: [] });
   });
 
   it('names one recipient per source with everything it receives', () => {
     expect(recipients(PERSONAL_YAHOO_SOURCES)).toEqual([
-      { name: 'Yahoo Finance', access: 'unofficial', host: 'query1.finance.yahoo.com', sends: ['symbols', 'fxCode', 'searchText'] },
+      { name: 'Yahoo Finance', access: 'unofficial', host: 'query1.finance.yahoo.com', sends: ['symbols', 'searchText'] },
+      { name: 'Frankfurter', access: 'public', host: 'api.frankfurter.dev', sends: ['fxCodes'] },
     ]);
-    const mixed: DataSources = { ...DEFAULT_SOURCES, fx: { provider: 'exim-proxy', baseUrl: 'https://fx.example.com:8443/v1' } };
-    expect(recipients(mixed)).toEqual([{ name: '한국수출입은행', access: 'proxy', host: 'fx.example.com:8443', sends: ['fxRequest'] }]);
   });
 
   it('leaves the listing out of the notices when it does not ship', () => {
@@ -122,21 +121,20 @@ describe('what leaves the device', () => {
 });
 
 describe('a store build', () => {
-  const proxy: DataSources = { ...DEFAULT_SOURCES, fx: { provider: 'exim-proxy', baseUrl: 'https://fx.example.com' } };
-
-  it('may ship manual prices or the proxied official rate', () => {
+  it('may ship manual prices with Frankfurter rates, or no request at all', () => {
     expect(storeProblems(DEFAULT_SOURCES)).toEqual([]);
-    expect(storeProblems(proxy)).toEqual([]);
+    expect(storeProblems(LOCAL_SOURCES)).toEqual([]);
     expect(() => assertReleasable(DEFAULT_SOURCES, 'store')).not.toThrow();
-    expect(() => assertReleasable(proxy, 'store')).not.toThrow();
+    expect(() => assertReleasable(LOCAL_SOURCES, 'store')).not.toThrow();
   });
 
   it('refuses every unofficial source, naming the variable', () => {
     expect(storeProblems(PERSONAL_YAHOO_SOURCES)).toEqual([
       'EXPO_PUBLIC_NAITE_QUOTES=yahoo-unofficial is for development and personal use only',
-      'EXPO_PUBLIC_NAITE_FX=yahoo-unofficial is for development and personal use only',
       'EXPO_PUBLIC_NAITE_SEARCH=yahoo-unofficial is for development and personal use only',
     ]);
+    const quotesOnly: DataSources = { ...DEFAULT_SOURCES, quotes: { provider: 'yahoo-unofficial' } };
+    expect(() => assertReleasable(quotesOnly, 'store')).toThrow(/EXPO_PUBLIC_NAITE_QUOTES=yahoo-unofficial/);
     expect(() => assertReleasable(PERSONAL_YAHOO_SOURCES, 'store')).toThrow(/Store build .*unofficial/);
     expect(() => assertReleasable(PERSONAL_YAHOO_SOURCES, 'personal')).not.toThrow();
   });
@@ -161,11 +159,19 @@ describe('a store build', () => {
       await expect(import('./data-sources')).rejects.toThrow(/Store build/);
     });
 
-    it('starts as a manual store build', async () => {
+    it('starts as a store build with manual prices and Frankfurter rates', async () => {
       vi.stubEnv('EXPO_PUBLIC_NAITE_RELEASE', 'store');
       vi.resetModules();
       const m = await import('./data-sources');
       expect(m.RELEASE).toBe('store');
+      expect(m.CAN).toMatchObject({ fetchQuotes: false, fetchFx: true, searchRemotely: false });
+    });
+
+    it('starts as a store build with no request at all when rates are manual', async () => {
+      vi.stubEnv('EXPO_PUBLIC_NAITE_RELEASE', 'store');
+      vi.stubEnv('EXPO_PUBLIC_NAITE_FX', 'manual');
+      vi.resetModules();
+      const m = await import('./data-sources');
       expect(m.CAN.network).toBe(false);
     });
   });

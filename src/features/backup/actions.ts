@@ -19,7 +19,7 @@ import {
 } from '@/domain/backup';
 import { entriesBetween, holdingsCsv, ledgerCsv } from '@/domain/csv';
 import { daysInMonth, isoDate, toISODate } from '@/domain/dates';
-import { holdings, usdKrw, valuation } from '@/domain/portfolio';
+import { holdings, valuation } from '@/domain/portfolio';
 import { taxonomy } from '@/domain/taxonomy';
 import type { ISODate, LedgerData } from '@/domain/types';
 import { appVersion, copyright } from '@/features/legal/env';
@@ -28,6 +28,7 @@ import { backupCrypto } from '@/services/backup-crypto';
 import type { ShareResult } from '@/services/files';
 import { MIME, PRINT_ZOOM, pickText, sharePdf, shareText } from '@/services/files';
 import { markBackedUp, safetyCopy } from '@/store/backup';
+import { rateOf } from '@/store/derived';
 import { ledgerData, useLedger } from '@/store/ledger';
 import { ko } from '@/strings/ko';
 
@@ -77,7 +78,7 @@ export type OpenResult =
 
 function prepare(name: string, doc: PlainBackup): OpenResult {
   try {
-    const { data, dropped } = restoreData(doc, NAMES);
+    const { data, dropped } = restoreData(doc, NAMES, new Date());
     return { kind: 'ready', opened: { name, doc, data, dropped, summary: summarize(data), merge: mergeLedgers(current(), data).stats } };
   } catch {
     return { kind: 'problem', name, problem: 'damaged' };
@@ -139,7 +140,7 @@ export async function undoRestore(): Promise<boolean> {
     const text = await safetyCopy.read();
     const r = text === null ? null : readBackup(text);
     if (r?.kind !== 'plain') return false;
-    const { data } = restoreData(r.doc, NAMES);
+    const { data } = restoreData(r.doc, NAMES, new Date());
     useLedger.getState().replaceAll(replaceLedger(current(), data));
     await safetyCopy.remove();
     return true;
@@ -187,7 +188,7 @@ export async function exportLedgerCsv(period: CsvPeriod): Promise<Exported | 'em
 
 export async function exportHoldingsCsv(now = new Date()): Promise<Exported | 'empty'> {
   const data = current();
-  const v = valuation(holdings(data.entries), data.quotes, usdKrw(data.quotes, data.entries)?.rate ?? null);
+  const v = valuation(holdings(data.entries), data.quotes, rateOf(data)?.rate ?? null);
   if (v.positions.length === 0) return 'empty';
   const text = holdingsCsv(v.positions, {
     instruments: data.instruments,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DataSources } from '@/config/data-sources';
-import { DEFAULT_SOURCES, PERSONAL_YAHOO_SOURCES, sourceFacts } from '@/config/data-sources';
+import { DEFAULT_SOURCES, LOCAL_SOURCES, PERSONAL_YAHOO_SOURCES, sourceFacts } from '@/config/data-sources';
 import type { LegalDocKey } from '@/config/legal';
 import { LEGAL, LEGAL_DOCS } from '@/config/legal';
 
@@ -87,7 +87,8 @@ describe('legal notices', () => {
 });
 
 describe('legal notices follow the build', () => {
-  const manual = VARS;
+  const standard = VARS;
+  const local = varsFor(LOCAL_SOURCES);
   const yahoo = varsFor(PERSONAL_YAHOO_SOURCES);
   const all = (vars: LegalVars) => LEGAL_DOCS.map((k) => flatten(readWith(vars, k))).join('\n');
 
@@ -97,13 +98,33 @@ describe('legal notices follow the build', () => {
     expect(flatten(readWith(yahoo, 'trademarks'))).toContain('Yahoo의 상표');
   });
 
-  it('says nothing leaves the device in the default build, and names no source it does not use', () => {
-    const privacy = readWith(manual, 'privacy');
+  it('says nothing leaves the device in a build with every slot local, and names no source', () => {
+    const privacy = readWith(local, 'privacy');
     const offDevice = privacy.sections.find((s) => s.heading === '기기 밖으로 나가는 정보');
     expect(offDevice?.body[0]).toMatch(/^없어요\. 이 앱은 시세를 자동으로 받아오지 않아요\./);
-    expect(all(manual)).not.toMatch(/Yahoo|비공식|KRW=X|받아 온 시세|시세를 받을/);
-    expect(flatten(readWith(manual, 'data'))).toContain('이 앱은 시세를 자동으로 받아오지 않아요');
-    expect(flatten(readWith(manual, 'terms'))).toContain('이 앱은 시세를 자동으로 받아오지 않아요');
+    expect(all(local)).not.toMatch(/Yahoo|Frankfurter|비공식|KRW=X|받아 온 시세|시세를 받을|참고 환율/);
+    expect(flatten(readWith(local, 'data'))).toContain('이 앱은 시세를 자동으로 받아오지 않아요');
+    expect(flatten(readWith(local, 'terms'))).toContain('이 앱은 시세를 자동으로 받아오지 않아요');
+  });
+
+  it('names Frankfurter, what it receives, the IP address and the switch in the default build', () => {
+    const privacy = flatten(readWith(standard, 'privacy'));
+    expect(privacy).toContain('Frankfurter에 다음만 보내요');
+    expect(privacy).toContain('참고 환율을 받을 통화 코드(KRW, USD, JPY, EUR)');
+    expect(privacy).toContain('기록, 금액, 수량, 종목, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고');
+    expect(privacy).toContain('api.frankfurter.dev');
+    expect(privacy).toContain('IP 주소');
+    expect(privacy).toContain('‘환율 자동으로 받기’를 끄면 환율 요청을 보내지 않아요. 그러면 앱이 스스로 인터넷에 보내는 요청이 없어요.');
+    expect(privacy).toContain('앱 잠금과 ‘환율 자동으로 받기’ 설정');
+    const data = flatten(readWith(standard, 'data'));
+    expect(data).toContain('출처: Frankfurter, 유럽중앙은행 등 각 기관의 참고 환율');
+    expect(data).toContain('어느 한 기관의 공식 환율은 아니에요');
+    expect(data).toContain('종목 가격은 이용자가');
+    expect(data).not.toContain('CORS');
+    expect(flatten(readWith(standard, 'terms'))).toContain('환율은 다른 서비스에서 받아 오기 때문에');
+    expect(flatten(readWith(standard, 'terms'))).toContain('종목 가격은 이용자가 직접 넣은 값이에요');
+    expect(flatten(readWith(standard, 'investing'))).toContain('참고 환율도 실제로 환전할 때의 환율과 달라요');
+    expect(all(standard)).not.toMatch(/Yahoo|비공식|KRW=X|받아 온 시세|시세를 받을/);
   });
 
   it('leaves the KRX listing out when the build does not ship it', () => {
@@ -114,19 +135,33 @@ describe('legal notices follow the build', () => {
     expect(data).toContain('국내 종목 목록이 들어 있지 않아요');
   });
 
-  it('names the proxy that receives the rate request when only the rate is fetched', () => {
-    const vars = varsFor({ ...DEFAULT_SOURCES, fx: { provider: 'exim-proxy', baseUrl: 'https://fx.example.com' } });
-    const privacy = flatten(readWith(vars, 'privacy'));
-    expect(privacy).toContain('한국수출입은행(나이테가 운영하는 중계 서버 fx.example.com 경유)에 다음만 보내요');
-    expect(privacy).not.toContain('Yahoo');
-    expect(flatten(readWith(vars, 'data'))).toContain('종목 가격은 이용자가');
-    expect(flatten(readWith(vars, 'data'))).toContain('앱의 환율은 거래소에서');
-    expect(flatten(readWith(vars, 'terms'))).toContain('환율은 다른 서비스에서');
+  it('keeps the switch sentence to rates when other requests stay on', () => {
+    const privacy = flatten(readWith(yahoo, 'privacy'));
+    expect(privacy).toContain('‘환율 자동으로 받기’를 끄면 환율 요청을 보내지 않아요.');
+    expect(privacy).not.toContain('그러면 앱이 스스로 인터넷에 보내는 요청이 없어요');
   });
 
   it('uses the right particle after each word', () => {
     expect(all(yahoo)).toContain('시세와 환율은');
-    expect(all(manual)).toContain('종목 가격과 원/달러 환율은');
+    expect(all(yahoo)).toContain('시세와 환율을 받지 못하거나');
+    expect(all(standard)).toContain('환율을 받지 못하거나');
+    expect(all(local)).toContain('종목 가격과 원/달러 환율은');
     expect(all(varsFor({ ...PERSONAL_YAHOO_SOURCES, fx: 'manual' }))).toContain('시세는 다른 서비스에서');
+  });
+});
+
+describe('설정 says what leaves the device now', () => {
+  it('follows 환율 자동으로 받기', () => {
+    const facts = sourceFacts(DEFAULT_SOURCES, LISTING, 62);
+    expect(ko.settings.about(facts, true)).toBe('Frankfurter에 통화 코드만 보내요. 기록은 기기 밖으로 나가지 않아요.');
+    expect(ko.settings.about(facts, false)).toBe(
+      '이 앱은 시세를 자동으로 받아오지 않아요. ‘환율 자동으로 받기’가 꺼져 있어서 가격과 환율은 직접 넣고, 어떤 정보도 기기 밖으로 나가지 않아요.',
+    );
+    expect(ko.settings.about(sourceFacts(LOCAL_SOURCES, LISTING, 62), true)).toBe(
+      '이 앱은 시세를 자동으로 받아오지 않아요. 가격과 환율은 직접 넣고, 어떤 정보도 기기 밖으로 나가지 않아요.',
+    );
+    expect(ko.settings.about(sourceFacts(PERSONAL_YAHOO_SOURCES, LISTING, 62), false)).toBe(
+      'Yahoo Finance에 종목 코드, 영문·숫자 검색어만 보내요. 기록은 기기 밖으로 나가지 않아요.',
+    );
   });
 });

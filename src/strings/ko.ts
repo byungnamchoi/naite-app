@@ -1,7 +1,7 @@
 // Every user-facing string. Screens import `ko` and never inline Korean copy.
 // Keyed tables use `satisfies Record<Key, string>` so a new key without a label fails to compile.
 
-import type { Capabilities, Recipient, Sent, SourceFacts } from '@/config/data-sources';
+import type { Capabilities, Sent, SourceFacts } from '@/config/data-sources';
 import type { LegalDocKey } from '@/config/legal';
 import type { Market } from '@/domain/market';
 import type { AmountError, Operator } from '@/domain/amount-expr';
@@ -9,7 +9,8 @@ import type { BackupProblem, PasswordStrength } from '@/domain/backup';
 import type { PeriodType } from '@/domain/filter';
 import type { Scenario } from '@/domain/projection';
 import type { NameError } from '@/domain/taxonomy';
-import type { BuiltinCategoryId, Currency, EntryKind, InstrumentKind, PlanKind, TagColor, TradeSide } from '@/domain/types';
+import type { FxRate } from '@/domain/fx';
+import type { BuiltinCategoryId, Currency, EntryKind, FxCurrency, InstrumentKind, PlanKind, TagColor, TradeSide } from '@/domain/types';
 import type { PriceErrorKind } from '@/services/prices/provider';
 
 /** Long-form notices: a paragraph is a string, a bulleted list is an array of strings. */
@@ -42,24 +43,35 @@ const NO_GUARANTEE = '과거 수익률과 앱이 보여 주는 예상 금액은 
 /** Said wherever a build that fetches nothing explains itself. */
 const NO_FETCH = '이 앱은 시세를 자동으로 받아오지 않아요.';
 
+/** Apps the user opens from 나이테, which the privacy policy does not cover. */
+const USER_OPENED = '문의 메일이나 오픈소스 저장소 링크처럼 이용자가 직접 여는 메일 앱과 브라우저는 그 앱의 정책을 따라요.';
+
+/** The setting that turns reference rates on and off, named the same everywhere. */
+const FX_SWITCH = '환율 자동으로 받기';
+
 /** What a remote source receives, short (설정) and in full (개인정보 처리방침). */
 const SENT_SHORT = {
   symbols: '종목 코드',
-  fxCode: '원/달러 환율 코드',
   searchText: '영문·숫자 검색어',
-  fxRequest: '환율 요청',
+  fxCodes: '통화 코드',
 } satisfies Record<Sent, string>;
 const SENT_FULL = {
   symbols: '시세를 받을 종목 코드(예: 005930.KS, VOO)',
-  fxCode: '원/달러 환율 코드(KRW=X)',
   searchText: '종목 검색창에 영문·숫자로 입력한 검색어. 한글이 들어간 검색어는 기기 안 목록에서만 찾고 보내지 않아요.',
-  fxRequest: '환율을 달라는 요청. 기록이나 기기 정보는 들어 있지 않아요.',
+  fxCodes: `참고 환율을 받을 통화 코드(KRW, USD, JPY, EUR). ‘${FX_SWITCH}’가 켜져 있을 때만 보내요(처음에는 켜져 있어요).`,
 } satisfies Record<Sent, string>;
 const sentList = (sends: readonly Sent[]) => sends.map((k) => SENT_SHORT[k]).join(', ');
 
-/** "Yahoo Finance" or "한국수출입은행(나이테가 운영하는 중계 서버 fx.example.com 경유)". */
-const via = (r: Pick<Recipient, 'name' | 'access' | 'host'>) =>
-  r.access === 'proxy' ? `${r.name}(나이테가 운영하는 중계 서버 ${r.host} 경유)` : r.name;
+/** What a source says about the rates it serves and the requests it receives, as its own pages put it (checked 2026-12-09). */
+const FX_SOURCE_NOTES: Record<string, { about: string; credit: string; requests: string }> = {
+  Frankfurter: {
+    about:
+      '환율은 Frankfurter(frankfurter.dev)에서 받아 와요. 유럽중앙은행 등 여러 중앙은행과 공식 기관이 발표한 기준 환율을 Frankfurter가 모아 계산한 값이라, 어느 한 기관의 공식 환율은 아니에요.',
+    credit: '출처: Frankfurter, 유럽중앙은행 등 각 기관의 참고 환율',
+    requests:
+      'Frankfurter는 개인정보, IP 주소, 요청 주소를 모으거나 기록하지 않고, 캐시와 공격 방어를 맡은 Cloudflare에서도 전체 트래픽 통계만 받는다고 밝히고 있어요.',
+  },
+};
 
 /** A Korean particle after `word`: the first form after a final consonant (가격은, 가격과), the second after a vowel (시세는, 시세와). */
 function josa(word: string, afterConsonant: string, afterVowel: string): string {
@@ -84,11 +96,9 @@ function sourceLines(f: SourceFacts): string[] {
     `${josa(what, '은', '는')} ${name}에서 공식으로 공개하지 않은(비공식) 경로로 받아 와요. 나이테는 ${name}와 제휴하지 않았고, 이 경로는 예고 없이 막히거나 바뀔 수 있어요.`;
   if (f.quotes) lines.push(f.quotes.access === 'unofficial' ? unofficial(f.quotes.name, '시세') : `시세는 ${f.quotes.name}에서 받아 와요.`);
   if (f.fx) {
-    const sameAsQuotes = f.quotes !== null && f.quotes.name === f.fx.name;
-    if (sameAsQuotes) lines.push('원/달러 환율도 같은 곳에서 받아요(KRW=X).');
-    else if (f.fx.access === 'proxy')
-      lines.push(`원/달러 환율은 ${f.fx.name}이 공개하는 환율을 나이테가 운영하는 중계 서버를 거쳐 받아요.`);
-    else lines.push(unofficial(f.fx.name, '원/달러 환율'));
+    const note = FX_SOURCE_NOTES[f.fx.name];
+    if (f.fx.access === 'unofficial') lines.push(unofficial(f.fx.name, '환율'));
+    else lines.push(...(note ? [note.about, note.credit] : [`환율은 ${f.fx.name}에서 받아 와요.`]));
   }
   return lines;
 }
@@ -246,8 +256,13 @@ export const ko = {
    * delayed, so never call it real-time. `trade`: the rate of the last dollar trade.
    */
   quoteSource: { live: '자동으로 받은 가격', manual: '직접 입력한 가격', trade: '마지막 달러 거래' },
-  /** The same for the USD/KRW rate. */
-  rateSource: { live: '자동으로 받은 환율', manual: '직접 입력한 환율', trade: '마지막 달러 거래 환율' },
+  /** The same for the USD/KRW rate in use (src/domain/fx.ts). */
+  rateSource: {
+    reference: '참고 환율',
+    live: '자동으로 받은 환율',
+    manual: '직접 입력한 환율',
+    trade: '마지막 달러 거래 환율',
+  } satisfies Record<FxRate['source'], string>,
   priceError: {
     invalid_symbol: '종목 코드 형식이 올바르지 않아요.',
     network: '시세 서버에 연결하지 못했어요.',
@@ -520,7 +535,7 @@ export const ko = {
     refreshing: '시세를 불러오는 중…',
     refreshed: (ok: number, at: string) => `${ok}개 시세를 ${at}에 갱신했어요.`,
     refreshFailed: (reason: string) => `${reason} 마지막으로 알려진 가격을 보여드려요.`,
-    /** "직접 입력한 환율 1,385.20원 · 12월 9일" */
+    /** "참고 환율 1,317.59원 · 12월 9일 기준", "직접 입력한 환율 1,385.20원 · 12월 9일" */
     fxLine: (source: string, rate: string, when: string) => `${source} ${rate}원 · ${when}`,
     plans: '정기 계획',
     plansHint: '매달 할 일을 정해 두면 홈에서 한 번에 기록할 수 있어요.',
@@ -651,6 +666,37 @@ export const ko = {
     unchanged: '바뀐 가격이 없어요.',
     errors: (n: number) => `${n}개 칸을 확인해 주세요.`,
     fxError: '1원부터 100,000원 사이로 넣어 주세요.',
+    /** Under the rate while a reference rate values dollar holdings. */
+    fxKeep: '비워 두면 참고 환율을 계속 써요. 새로 넣으면 그 환율을 써요.',
+    useReference: '참고 환율 쓰기',
+    useReferenceHint: '직접 넣은 환율 대신 자동으로 받은 참고 환율로 달러 종목을 평가해요',
+    usedReference: '이제 참고 환율로 평가해요.',
+    undoneReference: '직접 넣은 환율로 되돌렸어요.',
+  },
+
+  /** The 환율 card on 홈 (src/features/fx/fx-card.tsx): reference rates, not a bank's. */
+  fx: {
+    title: '환율',
+    /** "12월 9일 기준": the day the rates refer to. */
+    asOf: (day: string) => `${day} 기준`,
+    /** "12월 9일 기준 참고 환율" */
+    description: (day: string) => `${day} 기준 참고 환율`,
+    names: { USD: '달러', JPY: '엔', EUR: '유로' } satisfies Record<FxCurrency, string>,
+    /** About as wide as a rate and a day, for the space each holds while the rates load. */
+    valueSample: '1,000.00원',
+    daySample: '12월 31일',
+    /** "1 USD", "100 JPY". */
+    unit: (n: number, code: FxCurrency) => `${n} ${code}`,
+    /** One row as a screen reader says it: "100엔에 820.14원". */
+    spoken: (n: number, name: string, value: string) => `${n}${name}에 ${value}`,
+    list: '원화로 본 환율',
+    note: (source: string) => `${source}에서 받은 참고 환율이라 은행이나 증권사에서 실제로 바꿀 때의 환율과 달라요.`,
+    off: `‘${FX_SWITCH}’가 꺼져 있어서 마지막으로 받은 환율이에요.`,
+    refresh: '환율 새로고침',
+    loading: '환율을 받는 중이에요.',
+    loaded: '환율을 새로 받았어요.',
+    failed: (day: string) => `환율을 새로 받지 못했어요. ${day} 기준 환율을 보여 드려요.`,
+    failedNone: '환율을 받지 못했어요. 인터넷 연결을 확인하고 잠시 후 새로고침해 주세요.',
   },
 
   planForm: {
@@ -724,10 +770,18 @@ export const ko = {
     clearAll: '모든 데이터 삭제',
     clearAllConfirm: '기록, 종목, 계획, 설정을 모두 지울까요? 되돌릴 수 없어요.',
     dropped: (n: number) => `손상된 항목 ${n}개를 건너뛰고 불러왔어요.`,
-    about: (f: SourceFacts) =>
-      f.recipients.length === 0
-        ? '이 앱은 시세를 자동으로 받아오지 않아요. 가격과 환율은 직접 넣고, 어떤 정보도 기기 밖으로 나가지 않아요.'
-        : `${f.recipients.map((r) => `${r.name}에 ${sentList(r.sends)}`).join(', ')}만 보내요. 기록은 기기 밖으로 나가지 않아요.`,
+    fx: '환율',
+    autoFx: FX_SWITCH,
+    autoFxHint: (source: string) => `${source}에서 달러·엔·유로의 참고 환율을 하루 몇 번 받아요. 통화 코드만 보내고, 기록은 보내지 않아요.`,
+    /** What leaves the device now: the build's recipients, without the rate request while 환율 자동으로 받기 is off. */
+    about: (f: SourceFacts, fxOn: boolean) => {
+      const now = f.recipients
+        .map((r) => ({ ...r, sends: r.sends.filter((k) => fxOn || k !== 'fxCodes') }))
+        .filter((r) => r.sends.length > 0);
+      return now.length === 0
+        ? `${f.quotes ? '' : '이 앱은 시세를 자동으로 받아오지 않아요. '}${f.fx ? `‘${FX_SWITCH}’가 꺼져 있어서 ` : ''}가격과 환율은 직접 넣고, 어떤 정보도 기기 밖으로 나가지 않아요.`
+        : `${now.map((r) => `${r.name}에 ${sentList(r.sends)}`).join(', ')}만 보내요. 기록은 기기 밖으로 나가지 않아요.`;
+    },
     backup: '백업·내보내기',
     backupHint: '기록을 파일로 저장해 두거나 되살리고, 엑셀(CSV)과 PDF로 내보내요.',
     info: '정보',
@@ -978,6 +1032,11 @@ export const ko = {
             body: [
               '나이테는 수입, 지출, 투자 기록을 이 기기에 저장하고, 그 기록으로 현금 흐름, 평가 금액, 예상 자산을 계산해 보여 주는 개인용 기록 도구예요.',
               '은행이나 증권 계좌와 연결하지 않고, 송금이나 주식 주문 같은 금융 거래 기능은 없어요. 회원 가입도 없어요.',
+              ...(v.sources.fx
+                ? [
+                    `‘${FX_SWITCH}’를 켜 둔 동안(처음에는 켜져 있어요) ${v.sources.fx.name}에서 달러, 엔, 유로의 참고 환율을 받아 보여 줘요. 환전이나 송금 기능은 없고, 설정에서 끌 수 있어요.`,
+                  ]
+                : []),
             ],
           },
           {
@@ -997,7 +1056,9 @@ export const ko = {
             body: [
               '나이테는 지금 모습 그대로 제공돼요. 계산 결과, 가격, 종목 정보가 정확하거나 빠짐없거나 늘 쓸 수 있다고 약속하지 않아요.',
               v.sources.quotes || v.sources.fx
-                ? `${josa(pricesWord(v.sources, true), '은', '는')} 다른 서비스에서 받아 오기 때문에 늦거나 틀릴 수 있고, 예고 없이 받을 수 없게 될 수도 있어요.`
+                ? `${josa(pricesWord(v.sources, true), '은', '는')} 다른 서비스에서 받아 오기 때문에 늦거나 틀릴 수 있고, 예고 없이 받을 수 없게 될 수도 있어요.${
+                    v.sources.quotes ? '' : ' 종목 가격은 이용자가 직접 넣은 값이에요.'
+                  }`
                 : `${NO_FETCH} 앱이 보여 주는 가격과 환율은 이용자가 직접 넣은 값이에요.`,
             ],
           },
@@ -1037,7 +1098,7 @@ export const ko = {
           {
             heading: '저장하는 정보와 위치',
             body: [
-              `앱에 입력한 수입·지출·투자 기록, 종목, 정기 계획, 분류·태그·즐겨찾기, 설정, ${v.sources.quotes || v.sources.fx ? '마지막으로 받은 시세와 직접 넣은 가격' : '직접 넣은 가격과 환율'}은 이 기기 안에만 저장돼요.`,
+              `앱에 입력한 수입·지출·투자 기록, 종목, 정기 계획, 분류·태그·즐겨찾기, 설정, ${v.sources.quotes || v.sources.fx ? `마지막으로 받은 ${pricesWord(v.sources, true)}, ` : ''}직접 넣은 가격과 환율은 이 기기 안에만 저장돼요.`,
               [
                 'iPhone과 Android에서는 기록을 AES-256-GCM으로 암호화해서 저장하고, 암호화 키는 기기의 보안 저장소(iOS 키체인, Android 키스토어로 보호되는 저장소)에 둬요.',
                 '웹 미리보기에서는 브라우저 저장소(localStorage)에 암호화하지 않고 저장해요. 설정 화면에도 그렇게 표시돼요.',
@@ -1054,12 +1115,24 @@ export const ko = {
               v.sources.recipients.length === 0
                 ? [
                     `없어요. ${NO_FETCH} 가격과 환율은 이용자가 직접 넣고, 앱이 스스로 인터넷에 보내는 요청이 없어서 기록도, 종목 코드나 검색어도 기기 밖으로 나가지 않아요.`,
-                    '문의 메일이나 오픈소스 저장소 링크처럼 이용자가 직접 여는 메일 앱과 브라우저는 그 앱의 정책을 따라요.',
+                    USER_OPENED,
                   ]
                 : [
-                    ...v.sources.recipients.flatMap((r) => [`${via(r)}에 다음만 보내요.`, r.sends.map((k) => SENT_FULL[k])]),
-                    '금액, 수량, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고, 쿠키도 보내지 않아요.',
-                    `여느 인터넷 요청처럼, 요청을 받는 서버(${v.sources.recipients.map((r) => r.host).join(', ')})는 기기의 IP 주소 같은 접속 정보를 볼 수 있어요. 그 정보는 각 서버 운영자의 정책에 따라 처리돼요.`,
+                    ...v.sources.recipients.flatMap((r) => [`${r.name}에 다음만 보내요.`, r.sends.map((k) => SENT_FULL[k])]),
+                    '기록, 금액, 수량, 종목, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고, 쿠키도 보내지 않아요.',
+                    `여느 인터넷 요청처럼, 요청을 받는 서버(${v.sources.recipients.map((r) => r.host).join(', ')})는 답을 돌려주려고 기기의 IP 주소 같은 접속 정보를 받아요. 그 정보는 각 서버 운영자의 정책에 따라 처리돼요.${
+                      v.sources.fx && FX_SOURCE_NOTES[v.sources.fx.name] ? ` ${FX_SOURCE_NOTES[v.sources.fx.name].requests}` : ''
+                    }`,
+                    ...(v.sources.fx
+                      ? [
+                          `설정의 ‘${FX_SWITCH}’를 끄면 환율 요청을 보내지 않아요.${
+                            v.sources.recipients.every((r) => r.sends.every((k) => k === 'fxCodes'))
+                              ? ' 그러면 앱이 스스로 인터넷에 보내는 요청이 없어요. 환율은 직접 넣고, 마지막으로 받은 환율은 그 기준일과 함께 남아요.'
+                              : ''
+                          }`,
+                        ]
+                      : []),
+                    USER_OPENED,
                   ],
           },
           {
@@ -1103,7 +1176,7 @@ export const ko = {
             body: [
               '기록은 이용자가 지울 때까지 기기에 남아요.',
               [
-                '설정의 ‘모든 데이터 삭제’는 기록, 종목, 계획, 설정과 함께 이전 형식의 백업 사본, 불러오기 전에 복사해 둔 기록, 따로 옮겨 둔 기록까지 지워요. 앱 잠금 설정, 첫 실행 안내 상태, 마지막으로 백업 파일을 만든 때만 남아요.',
+                `설정의 ‘모든 데이터 삭제’는 기록, 종목, 계획, 설정과 함께 이전 형식의 백업 사본, 불러오기 전에 복사해 둔 기록, 따로 옮겨 둔 기록까지 지워요. ${v.sources.fx ? `앱 잠금과 ‘${FX_SWITCH}’ 설정` : '앱 잠금 설정'}, 첫 실행 안내 상태, 마지막으로 백업 파일을 만든 때만 남아요.`,
                 '이미 만든 백업 파일과 내보낸 파일은 이용자가 둔 곳에 그대로 남아요. 지우려면 그곳에서 직접 지워 주세요.',
                 '앱을 지우면 기기에 저장된 기록도 함께 지워져요.',
                 '웹 미리보기에서는 브라우저의 사이트 데이터를 지우면 함께 지워져요.',
@@ -1136,8 +1209,14 @@ export const ko = {
           {
             heading: '기록과 계산 도구예요',
             body: [
-              `평가 금액, 평가 손익, 실현 손익, 예상 자산은 입력한 기록과 ${v.sources.quotes ? '받아 온 시세' : '직접 넣은 가격'}로 계산한 값이에요.`,
-              '세금, 거래 수수료, 배당, 환전 비용은 계산에 넣지 않아서 실제 계좌의 금액과 다를 수 있어요.',
+              `평가 금액, 평가 손익, 실현 손익, 예상 자산은 입력한 기록과 ${josa(
+                `${v.sources.quotes ? '받아 온 시세' : '직접 넣은 가격'}${v.sources.fx ? ', 참고 환율' : ''}`,
+                '을',
+                '를',
+              )} 바탕으로 계산한 값이에요.`,
+              `세금, 거래 수수료, 배당, 환전 비용은 계산에 넣지 않아서 실제 계좌의 금액과 다를 수 있어요.${
+                v.sources.fx ? ' 참고 환율도 실제로 환전할 때의 환율과 달라요.' : ''
+              }`,
             ],
           },
           {
@@ -1160,33 +1239,42 @@ export const ko = {
         const fetched = pricesWord(f, true);
         const typed = pricesWord(f, false);
         const sections: LegalSection[] = [];
-        if (fetched)
-          sections.push(
-            {
-              heading: '시세는 늦거나 틀릴 수 있어요',
-              body: [
-                `앱의 ${josa(fetched, '은', '는')} 거래소에서 바로 오는 값이 아니라 다른 서비스에서 받아 온 값이에요. 늦게 반영되거나 틀릴 수 있으니 실제 거래의 근거로 쓰지 마세요.`,
-                '받아 온 가격에는 ‘자동으로 받은 가격’과 그 날짜·시각을, 직접 넣은 가격에는 ‘직접 입력한 가격’과 넣은 날짜를 함께 보여 줘요.',
-              ],
-            },
-            { heading: '시세와 환율 출처', body: sourceLines(f) },
-          );
+        if (f.quotes)
+          sections.push({
+            heading: '시세는 늦거나 틀릴 수 있어요',
+            body: [
+              '앱의 시세는 거래소에서 바로 오는 값이 아니라 다른 서비스에서 받아 온 값이에요. 늦게 반영되거나 틀릴 수 있으니 실제 거래의 근거로 쓰지 마세요.',
+              '받아 온 가격에는 ‘자동으로 받은 가격’과 그 날짜·시각을, 직접 넣은 가격에는 ‘직접 입력한 가격’과 넣은 날짜를 함께 보여 줘요.',
+            ],
+          });
+        if (f.fx)
+          sections.push({
+            heading: '환율은 참고용이에요',
+            body: [
+              `‘${FX_SWITCH}’를 켜 두면(처음에는 켜져 있어요) 달러, 엔, 유로의 원화 환율을 하루 몇 번 받아 홈에 보여 주고, 달러 종목을 평가하는 데 써요.`,
+              '은행이나 증권사에서 실제로 사고팔 때의 환율이 아니라, 기관들이 발표한 기준 환율을 바탕으로 한 참고 값이에요. 발표가 늦거나 빠지거나 나중에 고쳐질 수 있으니 환전이나 거래의 근거로 쓰지 마세요.',
+              '받아 온 환율에는 ‘참고 환율’과 그 기준일을, 직접 넣은 환율에는 ‘직접 입력한 환율’과 넣은 날짜를 함께 보여 줘요. 직접 넣은 환율은 ‘가격 한꺼번에 입력’에서 ‘참고 환율 쓰기’를 누를 때까지 그 환율을 써요.',
+              `설정에서 ‘${FX_SWITCH}’를 끄면 환율 요청을 보내지 않고, 환율은 직접 넣어요. 마지막으로 받은 환율은 그 기준일과 함께 남아요.`,
+            ],
+          });
+        if (fetched) sections.push({ heading: f.quotes ? '시세와 환율 출처' : '환율 출처', body: sourceLines(f) });
         if (typed)
           sections.push({
             heading: '직접 넣는 가격',
             body: [
-              `${f.quotes || f.fx ? '' : `${NO_FETCH} `}${josa(typed, '은', '는')} 이용자가 증권사 앱이나 거래소 사이트에서 보고 직접 넣은 값이에요.`,
+              `${fetched ? '' : `${NO_FETCH} `}${josa(typed, '은', '는')} 이용자가 증권사 앱이나 거래소 사이트에서 보고 직접 넣은 값이에요.`,
               '직접 넣은 가격에는 ‘직접 입력한 가격’과 넣은 날짜를 함께 보여 주고, 오래된 가격은 다시 넣도록 알려 드려요. 거래를 기록할 때 그 가격을 지금 가격으로 쓸 수도 있어요.',
             ],
           });
         sections.push({
-          heading: fetched ? '시세를 받지 못하면' : '가격이 없으면',
+          heading: fetched ? `${josa(fetched, '을', '를')} 받지 못하거나 가격이 없으면` : '가격이 없으면',
           body: [
             [
-              ...(fetched ? ['마지막으로 받은 가격이나 직접 입력한 가격을 그 시각과 함께 보여 줘요.'] : []),
+              ...(f.quotes ? ['마지막으로 받은 가격이나 직접 입력한 가격을 그 시각과 함께 보여 줘요.'] : []),
+              ...(f.fx ? ['마지막으로 받은 환율을 그 기준일과 함께 보여 주고, 새로 받지 못했다고 알려 드려요.'] : []),
               '가격을 모르는 종목은 평균 단가로 평가해요.',
               '원/달러 환율을 모르면 마지막 달러 거래에 적은 환율(거래 환율)을 써요.',
-              ...(fetched ? ['웹 미리보기에서는 브라우저 보안 정책(CORS) 때문에 시세를 받지 못할 수 있어요.'] : []),
+              ...(f.quotes ? ['웹 미리보기에서는 브라우저 보안 정책(CORS) 때문에 시세를 받지 못할 수 있어요.'] : []),
             ],
           ],
         });
@@ -1222,7 +1310,7 @@ export const ko = {
         return {
           title: LEGAL_TITLES.data,
           summary: fetched
-            ? '시세와 종목 정보를 어디서 받아 오는지, 어떤 한계가 있는지 적었어요.'
+            ? '가격, 환율, 종목 정보가 어디서 오는지, 어떤 한계가 있는지 적었어요.'
             : `${NO_FETCH} 가격과 종목 정보가 어디서 오는지, 어떤 한계가 있는지 적었어요.`,
           sections,
         };

@@ -2,12 +2,14 @@
 // th and scope, lang="ko"), print CSS, no scripts and no remote resources. Every piece of user
 // text goes through `esc`. expo-print renders it on iOS and Android; the browser prints it on web.
 
+import { CAN } from '@/config/data-sources';
 import { toBase64, utf8Encode } from '@/domain/bytes';
 import { categoryTotals, cashBalance, monthlyCashflow, netWorth } from '@/domain/cashflow';
 import { entriesBetween } from '@/domain/csv';
 import { daysInMonth, isoDate, monthKey, toISODate } from '@/domain/dates';
+import { usdKrw } from '@/domain/fx';
 import { sha256 } from '@/domain/pbkdf2';
-import { holdings, tradeAmountKRW, usdKrw, valuation } from '@/domain/portfolio';
+import { holdings, tradeAmountKRW, valuation } from '@/domain/portfolio';
 import type { Position } from '@/domain/portfolio';
 import { taxonomy } from '@/domain/taxonomy';
 import type { CategoryId, Entry, ISODate, LedgerData, MonthKey } from '@/domain/types';
@@ -15,7 +17,7 @@ import { formatDate, formatPct, formatPrice, formatQuantity, formatQuoteWhen, fo
 import { ko } from '@/strings/ko';
 
 export type ReportSpan = { kind: 'month'; year: number; month: number } | { kind: 'year'; year: number };
-export type ReportData = Pick<LedgerData, 'entries' | 'instruments' | 'quotes' | 'settings' | 'categories' | 'tags'>;
+export type ReportData = Pick<LedgerData, 'entries' | 'instruments' | 'quotes' | 'fx' | 'settings' | 'categories' | 'tags'>;
 
 export function reportRange(span: ReportSpan): { from: ISODate; to: ISODate; label: string; key: string } {
   if (span.kind === 'year')
@@ -42,7 +44,7 @@ export function reportModel(data: ReportData, span: ReportSpan) {
   for (const f of flows)
     for (const [id, v] of Object.entries(f.income)) incomeBy.set(id as CategoryId, (incomeBy.get(id as CategoryId) ?? 0) + (v ?? 0));
   const expenseBy = categoryTotals(entries.filter((e) => e.kind === 'expense'));
-  const fx = usdKrw(data.quotes, data.entries);
+  const fx = usdKrw(data, CAN.fetchFx);
   const v = valuation(holdings(data.entries), data.quotes, fx?.rate ?? null);
   const cash = cashBalance(data.settings.openingCashKRW, data.entries);
   return {
