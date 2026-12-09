@@ -11,6 +11,7 @@ import type { CashEntry, Entry, EntryKind, Favorite, ISODate } from '@/domain/ty
 import { USDKRW_SYMBOL } from '@/domain/types';
 import type { CardSms } from '@/domain/card-sms';
 import { newId } from '@/lib/id';
+import { numberText } from '@/lib/number-field';
 import { today, useTaxonomy } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
 
@@ -105,7 +106,7 @@ export function useEntryForm(mode: EntryFormMode) {
       ...v,
       symbol,
       price: quote && inst ? priceText(quote.price, inst.currency) : '',
-      fx: inst?.currency === 'USD' && fx ? String(fx) : '',
+      fx: inst?.currency === 'USD' && fx ? numberText(fx, 'decimal') : '',
     };
   }
 

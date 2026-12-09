@@ -1,7 +1,7 @@
 import type { ComponentRef } from 'react';
 import { useMemo, useRef, useState } from 'react';
 import type { TextInput } from 'react-native';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
 import { USDKRW_SYMBOL } from '@/domain/types';
 import { formatNumber, formatPrice, formatQuoteWhen } from '@/lib/format';
@@ -11,9 +11,9 @@ import { showToast } from '@/store/toast';
 import { ko } from '@/strings/ko';
 import { Alert } from '@/ui/alert';
 import { Button } from '@/ui/button';
-import { Field } from '@/ui/field';
+import { Field, NUMBER_PAD_RETURN_KEY } from '@/ui/field';
 import { Section } from '@/ui/section';
-import { Sheet } from '@/ui/sheet';
+import { Sheet, SHEET_ACTION } from '@/ui/sheet';
 import { Text } from '@/ui/text';
 
 import type { PriceRow } from './prices-form-model';
@@ -22,9 +22,9 @@ import { parseBulkPrices, placeholderText } from './prices-form-model';
 /**
  * 가격 한꺼번에 입력: the USD/KRW rate (one field for every dollar holding) and each instrument's
  * price in one form. Fields start empty with the last price as the placeholder and, under each,
- * where it came from and when. Type only what changed; 다음 (beside 저장, right above the number
- * pad, which has no return key on iOS) or the keyboard's own next key moves on; 저장 saves all at
- * once, and the toast's 되돌리기 puts every price back.
+ * where it came from and when. Type only what changed; the keyboard's own next key moves on, or
+ * 다음 beside 저장 where the number pad has none (NUMBER_PAD_RETURN_KEY); 저장 saves all at once,
+ * and the toast's 되돌리기 puts every price back.
  */
 export function PricesSheet({ close }: { close: () => void }) {
   const instruments = useLedger((s) => s.instruments);
@@ -121,8 +121,10 @@ export function PricesSheet({ close }: { close: () => void }) {
       footer={
         rows.length > 0 ? (
           <>
-            {focused >= 0 && focused < last ? <Button label={ko.common.nextField} variant="outline" onPress={() => next(focused)} /> : null}
-            <Button label={ko.common.save} onPress={save} style={styles.grow} />
+            {!NUMBER_PAD_RETURN_KEY && focused >= 0 && focused < last ? (
+              <Button label={ko.common.nextField} variant="outline" onPress={() => next(focused)} />
+            ) : null}
+            <Button label={ko.common.save} onPress={save} style={SHEET_ACTION} />
           </>
         ) : undefined
       }>
@@ -143,7 +145,3 @@ export function PricesSheet({ close }: { close: () => void }) {
     </Sheet>
   );
 }
-
-const styles = StyleSheet.create({
-  grow: { flex: 1 },
-});

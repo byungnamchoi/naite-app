@@ -22,3 +22,15 @@ export const withAlpha = (hex: string, alpha: number) =>
   `${hex}${Math.round(alpha * 255)
     .toString(16)
     .padStart(2, '0')}`;
+
+/**
+ * Label positions for a column of labels (top to bottom) at `ys`: at least `gap` apart, inside
+ * `[top, bottom]`. Pushed down where they crowd, then back up from `bottom`, so the last one never
+ * runs into what is below the plot (the year axis).
+ */
+export function stackLabels(ys: readonly number[], gap: number, top: number, bottom: number): number[] {
+  const out = ys.map((y) => Math.min(Math.max(y, top), bottom));
+  for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1] + gap);
+  for (let i = out.length - 1; i >= 0; i--) out[i] = Math.min(out[i], i === out.length - 1 ? bottom : out[i + 1] - gap);
+  return out;
+}

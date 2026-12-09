@@ -24,7 +24,8 @@ import type {
   TradeSide,
 } from '@/domain/types';
 import { cleanText, inBounds, LIMITS, parseNumberInput, TEXT_LIMITS } from '@/domain/validate';
-import { formatAmountInput, formatQuantity } from '@/lib/format';
+import { formatQuantity } from '@/lib/format';
+import { numberText } from '@/lib/number-field';
 import { ko } from '@/strings/ko';
 
 export type EntryFormValues = {
@@ -125,7 +126,7 @@ export function defaultValues(o: { kind: EntryKind; date: ISODate; lastUsed: Las
   };
 }
 
-const wonText = (n: number) => formatAmountInput(String(n));
+const wonText = (n: number) => numberText(n, 'amount');
 
 /** Form text for an existing entry (editing, copying, or a draft from a plan). */
 export function valuesFromEntry(e: Entry, defaults: EntryFormValues): EntryFormValues {
@@ -139,15 +140,14 @@ export function valuesFromEntry(e: Entry, defaults: EntryFormValues): EntryFormV
         ...common,
         symbol: e.symbol,
         side: e.side,
-        quantity: String(e.quantity),
+        quantity: numberText(e.quantity, 'decimal'),
         price: priceText(e.price, e.currency),
-        fx: e.currency === 'USD' ? String(e.fxRate) : '',
+        fx: e.currency === 'USD' ? numberText(e.fxRate, 'decimal') : '',
       };
   }
 }
 
-export const priceText = (price: number, currency: Instrument['currency']) =>
-  currency === 'KRW' ? formatAmountInput(String(Math.round(price))) : String(price);
+export const priceText = (price: number, currency: Instrument['currency']) => numberText(price, currency === 'KRW' ? 'amount' : 'decimal');
 
 /**
  * A price or USD/KRW rate that became known while a trade form is open fills its field only
@@ -159,7 +159,7 @@ export function fillKnownPricing(
 ): EntryFormValues {
   if (v.kind !== 'trade' || !v.symbol || !known.instrument || known.instrument.symbol !== v.symbol) return v;
   const price = v.price === '' && known.price !== undefined ? priceText(known.price, known.instrument.currency) : v.price;
-  const fx = known.instrument.currency === 'USD' && v.fx === '' && known.usdKrw ? String(known.usdKrw) : v.fx;
+  const fx = known.instrument.currency === 'USD' && v.fx === '' && known.usdKrw ? numberText(known.usdKrw, 'decimal') : v.fx;
   return price === v.price && fx === v.fx ? v : { ...v, price, fx };
 }
 

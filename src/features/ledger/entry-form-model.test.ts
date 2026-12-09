@@ -129,6 +129,25 @@ describe('valuesFromEntry', () => {
     };
     expect(parseEntryForm(valuesFromEntry(e, values({})), ctx)).toEqual({ entry: e });
   });
+
+  it('fills the rate, price and quantity grouped like the other money fields', () => {
+    const e: Entry = {
+      id: 'e2',
+      kind: 'trade',
+      date: '2026-12-08' as ISODate,
+      symbol: 'VOO',
+      side: 'buy',
+      quantity: 1500,
+      price: 1234.5,
+      currency: 'USD',
+      fxRate: 1319.58,
+      tagIds: [],
+    };
+    expect(valuesFromEntry(e, values({}))).toMatchObject({ quantity: '1,500', price: '1,234.5', fx: '1,319.58' });
+    expect(parseEntryForm(valuesFromEntry(e, values({})), ctx)).toMatchObject({
+      entry: { quantity: 1500, price: 1234.5, fxRate: 1319.58 },
+    });
+  });
 });
 
 describe('amount with arithmetic', () => {
@@ -235,7 +254,7 @@ describe('fillKnownPricing', () => {
   it('fills an empty price and rate when they become known', () => {
     const v = fillKnownPricing(base({ symbol: 'SCHD', price: '', fx: '' }), { instrument: usd, price: 27.5, usdKrw: 1318.09 });
     expect(v.price).toBe('27.5');
-    expect(v.fx).toBe('1318.09');
+    expect(v.fx).toBe('1,318.09');
   });
 
   it('never replaces what the user typed', () => {

@@ -2,7 +2,7 @@
 
 import type { CategoryId, CategoryKind, Instrument, PlanKind, RecurringPlan, TagId } from '@/domain/types';
 import { inBounds, LIMITS, parseNumberInput } from '@/domain/validate';
-import { formatAmountInput } from '@/lib/format';
+import { numberText } from '@/lib/number-field';
 import { ko } from '@/strings/ko';
 
 export type PlanFormValues = {
@@ -50,7 +50,7 @@ export function valuesFromPlan(p: RecurringPlan, defaults: PlanFormValues): Plan
     kind: t.kind,
     day: p.dayOfMonth,
     active: p.active,
-    amount: formatAmountInput(String(t.amountKRW)),
+    amount: numberText(t.amountKRW, 'amount'),
     symbol: t.kind === 'invest' ? t.symbol : defaults.symbol,
     category: t.kind === 'invest' ? defaults.category : { ...defaults.category, [t.kind]: t.categoryId },
     tagIds: [...t.tagIds],

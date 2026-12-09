@@ -81,7 +81,8 @@
           "faceIDPermission": "앱 잠금을 풀 때 Face ID로 본인을 확인해요."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

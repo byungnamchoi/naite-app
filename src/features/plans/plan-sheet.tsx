@@ -1,6 +1,5 @@
 import { Trash2 } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { StyleSheet } from 'react-native';
 
 import { CAN } from '@/config/data-sources';
 import { PLAN_KINDS } from '@/domain/categories';
@@ -17,7 +16,7 @@ import { Button } from '@/ui/button';
 import { confirmAsync } from '@/ui/confirm';
 import { DayOfMonthField } from '@/ui/day-of-month-field';
 import { Field } from '@/ui/field';
-import { Sheet } from '@/ui/sheet';
+import { Sheet, SHEET_ACTION } from '@/ui/sheet';
 import { Switch } from '@/ui/switch';
 import { Tabs } from '@/ui/tabs';
 
@@ -79,7 +78,7 @@ export function PlanSheet({ existing, close }: { existing: RecurringPlan | null;
       footer={
         <>
           {existing ? <Button label={ko.planForm.delete} variant="outline" icon={Trash2} onPress={remove} /> : null}
-          <Button label={ko.common.save} onPress={save} style={styles.grow} />
+          <Button label={ko.common.save} onPress={save} style={SHEET_ACTION} />
         </>
       }>
       <Tabs
@@ -117,7 +116,3 @@ export function PlanSheet({ existing, close }: { existing: RecurringPlan | null;
     </Sheet>
   );
 }
-
-const styles = StyleSheet.create({
-  grow: { flex: 1 },
-});

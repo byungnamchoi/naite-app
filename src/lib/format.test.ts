@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { ISODate } from '@/domain/types';
 
 import {
-  formatAmountInput,
   formatWonCompact,
   formatWonReading,
   formatDate,
@@ -56,13 +55,6 @@ describe('other formats', () => {
     expect(formatFullDate('2026-12-08' as ISODate)).toBe('2026년 12월 8일 (화)');
     expect(formatYmd('2026-12-08')).toBe('2026년 12월 8일');
     expect(formatYmd('soon')).toBe('soon');
-  });
-
-  it('regroups typed amounts', () => {
-    expect(formatAmountInput('1234567')).toBe('1,234,567');
-    expect(formatAmountInput('1,2a34')).toBe('1,234');
-    expect(formatAmountInput('007')).toBe('7');
-    expect(formatAmountInput('12.34567', { decimals: true })).toBe('12.3456');
   });
 });
 

@@ -4,9 +4,10 @@ import type { TextInputProps } from 'react-native';
 import { AccessibilityInfo, Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { formatExpression } from '@/domain/amount-expr';
-import { formatAmountInput } from '@/lib/format';
+import { groupedText, typedText } from '@/lib/number-field';
 
 import { Label } from './label';
+import { numberPadHasReturnKey } from './number-pad';
 import { Text } from './text';
 import { radius, space, text, TOUCH } from './tokens';
 import { useColors } from './use-theme';
@@ -21,11 +22,21 @@ type Props = Omit<TextInputProps, 'style' | 'onChangeText' | 'value'> & {
   error?: string | null;
   suffix?: string;
   size?: 'default' | 'lg';
-  /** Regroups digits with commas while typing. `expression` also keeps + − × ÷ (the amount calculator). */
+  /**
+   * A number: typed freely while focused, digits grouped in threes on blur (src/lib/number-field.ts).
+   * `expression` also keeps + − × ÷ (the amount calculator).
+   */
   format?: 'amount' | 'decimal' | 'expression';
   /** Read the description out when it changes (e.g. a running result). */
   descriptionLive?: boolean;
 };
+
+/**
+ * Whether the keyboard of a number field (format set) has its own return key; where it does not,
+ * a form that steps through number fields shows its own 다음. Decided once, here, where the
+ * number pad is chosen.
+ */
+export const NUMBER_PAD_RETURN_KEY = numberPadHasReturnKey(Platform.OS, Platform.Version);
 
 /**
  * shadcn Field = Label + Input + description + error, wired together:
@@ -63,9 +74,7 @@ export const Field = forwardRef<ComponentRef<typeof TextInput>, Props>(function 
           {...input}
           value={value}
           onChangeText={(t) =>
-            onChangeText(
-              format === 'expression' ? formatExpression(t) : numeric ? formatAmountInput(t, { decimals: format === 'decimal' }) : t,
-            )
+            onChangeText(format === 'expression' ? formatExpression(t, { group: false }) : format ? typedText(t, format) : t)
           }
           onFocus={(e) => {
             setFocused(true);
@@ -73,6 +82,8 @@ export const Field = forwardRef<ComponentRef<typeof TextInput>, Props>(function 
           }}
           onBlur={(e) => {
             setFocused(false);
+            const rest = format === 'expression' ? formatExpression(value) : format ? groupedText(value, format) : value;
+            if (rest !== value) onChangeText(rest);
             input.onBlur?.(e);
           }}
           keyboardType={numeric ? (format === 'decimal' ? 'decimal-pad' : 'number-pad') : input.keyboardType}

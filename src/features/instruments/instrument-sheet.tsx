@@ -18,7 +18,7 @@ import { Empty } from '@/ui/empty';
 import { Field } from '@/ui/field';
 import { List, ListItem } from '@/ui/list';
 import { Section } from '@/ui/section';
-import { Sheet } from '@/ui/sheet';
+import { Sheet, SHEET_ACTION } from '@/ui/sheet';
 import { Text } from '@/ui/text';
 import { space } from '@/ui/tokens';
 
@@ -76,7 +76,8 @@ export function InstrumentSheet({ close, pick }: { close: () => void; pick?: str
   const directLabel = CAN.fetchQuotes ? 'fetch' : 'manual';
   const onManualAdd = (i: Instrument, price: number | null) => {
     if (pick) return choose(i, price !== null ? manualQuote(i, price) : null);
-    addInstrument(i);
+    // A symbol already in the list keeps the name and kind the user gave it.
+    if (!instruments[i.symbol]) addInstrument(i);
     if (price !== null) setQuotes([manualQuote(i, price)]);
     close();
   };
@@ -198,7 +199,7 @@ export function InstrumentSheet({ close, pick }: { close: () => void; pick?: str
           label={pick ? ko.common.cancel : ko.common.done}
           variant={pick ? 'outline' : 'default'}
           onPress={close}
-          style={styles.grow}
+          style={SHEET_ACTION}
         />
       }>
       {body}
@@ -207,7 +208,6 @@ export function InstrumentSheet({ close, pick }: { close: () => void; pick?: str
 }
 
 const styles = StyleSheet.create({
-  grow: { flex: 1 },
   text: { flex: 1, gap: space[1] },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space[1.5] },
 });

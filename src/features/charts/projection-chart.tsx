@@ -10,13 +10,14 @@ import { space } from '@/ui/tokens';
 import { useColors, useSeriesColors } from '@/ui/use-theme';
 
 import { ChartLegend } from './chart-legend';
-import { linePath, niceMax, withAlpha } from './geometry';
+import { linePath, niceMax, stackLabels, withAlpha } from './geometry';
 
 const HEIGHT = 220;
 const AXIS_W = 44;
 const END_LABEL_W = 46;
 const BOTTOM = 22;
 const TOP = 10;
+const END_LABEL_GAP = 13;
 
 type Props = {
   scenarios: Record<Scenario, ProjectionRow[]>;
@@ -48,9 +49,17 @@ export function ProjectionChart({ scenarios, selectedYear, onSelectYear, hidden 
   );
   const tickEvery = Math.max(1, Math.ceil(n / 5));
 
-  // End labels, nudged apart so they never overlap.
-  const ends = (['high', 'base', 'low'] as const).map((s) => ({ s, y: y(scenarios[s][last].totalKRW) }));
-  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 13);
+  // End labels, nudged apart and kept above the year axis. With nothing to project (no cash, no
+  // plan) the three end at the same value and there is no range to name, so none is drawn.
+  const order = ['high', 'base', 'low'] as const;
+  const flat = scenarios.high[last].totalKRW - scenarios.low[last].totalKRW < 1;
+  const endYs = stackLabels(
+    order.map((s) => y(scenarios[s][last].totalKRW)),
+    END_LABEL_GAP,
+    TOP + 6,
+    TOP + plotH - 10,
+  );
+  const ends = flat ? [] : order.map((s, i) => ({ s, y: endYs[i] }));
 
   const summary = hidden
     ? ko.future.chart

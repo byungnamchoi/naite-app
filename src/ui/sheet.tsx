@@ -1,8 +1,9 @@
 import { X } from 'lucide-react-native';
 import type { ComponentRef, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Text as RNText, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import type { KeyboardEvent as RNKeyboardEvent } from 'react-native';
+import { Keyboard, LayoutAnimation, Text as RNText, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ko } from '@/strings/ko';
 
@@ -13,6 +14,7 @@ import { Text } from './text';
 import { ToastHost } from './toast';
 import { MAX_CONTENT_WIDTH, space } from './tokens';
 import { KEEP_WORDS } from './typography';
+import { useStacked } from './use-stacked';
 import { useColors } from './use-theme';
 
 /** The screen under a closing modal becomes focusable a few frames later; retry briefly. */
@@ -98,6 +100,30 @@ function useDialogFocus(onClose: () => void) {
 }
 
 /**
+ * iOS: how far the keyboard reaches into the sheet, so the footer (저장) sits above it. Every
+ * sheet is an iPhone page sheet that ends at the screen's bottom edge, so that is the keyboard's
+ * height less the bottom safe area the sheet already pads. (KeyboardAvoidingView needed the
+ * sheet's measured top as an offset, and computed its padding before that measurement arrived.)
+ */
+function useKeyboardInset() {
+  const { bottom } = useSafeAreaInsets();
+  const [height, setHeight] = useState(() => (Platform.OS === 'ios' && Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0));
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const follow = (e: RNKeyboardEvent, to: number) => {
+      if (e.duration) LayoutAnimation.configureNext({ duration: e.duration, update: { type: LayoutAnimation.Types.keyboard } });
+      setHeight(to);
+    };
+    const subs = [
+      Keyboard.addListener('keyboardWillShow', (e) => follow(e, e.endCoordinates.height)),
+      Keyboard.addListener('keyboardWillHide', (e) => follow(e, 0)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return Math.max(height - bottom, 0);
+}
+
+/**
  * shadcn Sheet as a route-level modal: role="dialog" + aria-modal, named by its
  * title (the screen's single h1), a close button, scrolling body and a footer.
  */
@@ -126,41 +152,39 @@ export function Sheet({
   const colors = useColors();
   const id = useId();
   const { headingRef, dialogRef } = useDialogFocus(onClose);
-  // On iOS the modal is a page sheet that starts below the status bar, while
-  // KeyboardAvoidingView measures itself from the sheet's top. Without the sheet's distance
-  // from the screen top the footer (저장) stays under the number pad.
-  const { height: windowHeight } = useWindowDimensions();
-  const [sheetHeight, setSheetHeight] = useState(windowHeight);
-  const keyboardOffset = Math.max(windowHeight - sheetHeight, 0);
+  const keyboardInset = useKeyboardInset();
+  // At accessibility text sizes a title and description can fill the screen, leaving the footer
+  // (저장) under the keyboard. There they scroll with the body; only the close button stays.
+  const titlesScroll = useStacked() && scroll;
+  const titles = (
+    <View style={titlesScroll ? null : styles.titles}>
+      {/* Korean wraps between words (keep-all / hangul-word), never inside one, at any text size. */}
+      <Heading level={1} size="lg" nativeID={id} ref={headingRef} {...KEEP_WORDS} {...{ tabIndex: -1 }}>
+        {title}
+      </Heading>
+      {description ? (
+        <Text tone="muted-foreground" {...KEEP_WORDS}>
+          {description}
+        </Text>
+      ) : null}
+    </View>
+  );
   return (
     <SafeAreaView
-      onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}
       edges={Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']}
       style={[styles.fill, { backgroundColor: colors.background }]}>
       <View ref={dialogRef} role="dialog" aria-modal aria-labelledby={id} style={styles.fill}>
-        <View style={[styles.header, { borderBottomColor: colors.border }]}>
-          <View style={styles.titles}>
-            {/* Korean wraps between words (keep-all / hangul-word), never inside one, at any text size. */}
-            <Heading level={1} size="lg" nativeID={id} ref={headingRef} {...KEEP_WORDS} {...{ tabIndex: -1 }}>
-              {title}
-            </Heading>
-            {description ? (
-              <Text tone="muted-foreground" {...KEEP_WORDS}>
-                {description}
-              </Text>
-            ) : null}
-          </View>
+        <View style={[styles.header, titlesScroll && styles.closeOnly, { borderBottomColor: colors.border }]}>
+          {titlesScroll ? null : titles}
           <Button label={ko.common.close} size="icon" variant="ghost" icon={X} onPress={onClose} />
         </View>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          keyboardVerticalOffset={keyboardOffset}
-          style={styles.fill}>
+        <View style={[styles.fill, { paddingBottom: keyboardInset }]}>
           {scroll ? (
             <ScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.body}
               {...(readable && Platform.OS === 'web' ? { tabIndex: 0, role: 'region', 'aria-labelledby': id } : null)}>
+              {titlesScroll ? titles : null}
               {children}
             </ScrollView>
           ) : (
@@ -168,11 +192,17 @@ export function Sheet({
           )}
           <ToastHost style={styles.toast} />
           {footer ? <View style={[styles.footer, { borderTopColor: colors.border }]}>{footer}</View> : null}
-        </KeyboardAvoidingView>
+        </View>
       </View>
     </SafeAreaView>
   );
 }
+
+/**
+ * The footer's main action (저장): fills the rest of the row but never gets narrower than its
+ * basis; at large text sizes it wraps to a full-width line of its own instead of shrinking.
+ */
+export const SHEET_ACTION = { flexGrow: 1, flexBasis: 120 } as const;
 
 /** The sheet body's padding and width, for a list that renders its own (scroll={false}). */
 export const SHEET_BODY = { padding: space[5], gap: space[6], width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' } as const;
@@ -189,6 +219,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   titles: { flex: 1, gap: space[1], paddingTop: space[2] },
+  closeOnly: { justifyContent: 'flex-end', paddingVertical: space[1] },
   body: SHEET_BODY,
   toast: { paddingHorizontal: space[4], width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   // Wraps at large text sizes, so a button with a flex basis moves to its own line instead of

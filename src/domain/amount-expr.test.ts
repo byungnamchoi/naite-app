@@ -47,4 +47,9 @@ describe('formatExpression', () => {
     expect(formatExpression('1000000-20000/4')).toBe('1,000,000−20,000÷4');
     expect(formatExpression('007,5원')).toBe('75');
   });
+
+  it('while typing, shows operators but leaves digits and commas as typed', () => {
+    expect(formatExpression('1,2000+3500*2', { group: false })).toBe('1,2000+3500×2');
+    expect(formatExpression('1,2000+3500×2')).toBe('12,000+3,500×2');
+  });
 });

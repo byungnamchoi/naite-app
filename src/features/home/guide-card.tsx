@@ -9,7 +9,7 @@ import { CAN } from '@/config/data-sources';
 import type { NumberedStep } from '@/domain/onboarding';
 import { GUIDE_STEPS, isNumberedStep, stepNumber } from '@/domain/onboarding';
 import { LIMITS, parseNumberInput } from '@/domain/validate';
-import { formatAmountInput } from '@/lib/format';
+import { numberText } from '@/lib/number-field';
 import { today } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
 import { useGuide } from '@/store/onboarding';
@@ -37,7 +37,7 @@ function focusHeading(el: ComponentRef<typeof RNText> | null) {
 function CashStep({ onDone }: { onDone: () => void }) {
   const current = useLedger((s) => s.settings.openingCashKRW);
   const updateSettings = useLedger((s) => s.updateSettings);
-  const [cash, setCash] = useState(() => (current > 0 ? formatAmountInput(String(current)) : ''));
+  const [cash, setCash] = useState(() => (current > 0 ? numberText(current, 'amount') : ''));
   const [error, setError] = useState<string | null>(null);
   const save = () => {
     const value = cash.trim() === '' ? 0 : parseNumberInput(cash, LIMITS.openingCashKRW);

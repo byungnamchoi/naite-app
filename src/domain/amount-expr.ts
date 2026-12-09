@@ -79,14 +79,18 @@ export function evaluateAmount(text: string, { partial = false } = {}): AmountRe
   return { value, isExpression: tokens.length > 1 };
 }
 
-/** Regroups digits and shows operators as + − × ÷, keeping whatever is being typed. */
-export function formatExpression(text: string): string {
+/**
+ * Shows operators as + − × ÷ and regroups digits, keeping whatever is being typed. With
+ * `group: false` (while the field has focus) digits and commas stay as typed.
+ */
+export function formatExpression(text: string, { group = true } = {}): string {
   let out = '';
-  for (const ch of text.replace(/[\s,원₩]/g, '')) {
+  for (const ch of text.replace(group ? /[\s,원₩]/g : /[\s원₩]/g, '')) {
     const op = OPERATOR_GLYPHS[ch];
     if (op) out += op;
-    else if (/[\d.]/.test(ch)) out += ch;
+    else if (/[\d.]/.test(ch) || ch === ',') out += ch;
   }
+  if (!group) return out;
   return out.replace(/\d+/g, (digits, offset: number, all: string) =>
     // Leave the fraction digits after a dot alone; drop leading zeros of whole parts.
     all[offset - 1] === '.' ? digits : digits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ','),

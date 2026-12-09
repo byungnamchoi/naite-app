@@ -4,7 +4,8 @@ import type { TextInput } from 'react-native';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 
 import { OPERATORS } from '@/domain/amount-expr';
-import { formatAmountInput, formatWon, formatWonReading } from '@/lib/format';
+import { formatWon, formatWonReading } from '@/lib/format';
+import { numberText } from '@/lib/number-field';
 import { ko } from '@/strings/ko';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
@@ -107,7 +108,7 @@ export function AmountField({
             glyph="="
             variant="secondary"
             size="icon"
-            onPress={() => press('value' in result && result.value > 0 ? formatAmountInput(String(result.value)) : value)}
+            onPress={() => press('value' in result && result.value > 0 ? numberText(result.value, 'amount') : value)}
             style={styles.key}
           />
         </View>

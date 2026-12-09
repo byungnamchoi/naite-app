@@ -127,11 +127,3 @@ export function formatQuoteWhen(q: { asOf: string; source: 'live' | 'manual' | '
   const day = formatMonthDay(q.asOf, now);
   return q.source === 'live' ? `${day} ${formatAsOf(q.asOf).split(' ')[1] ?? ''}`.trim() : day;
 }
-
-/** Keeps digits (and one dot when `decimals`), regrouped for display while typing. */
-export function formatAmountInput(text: string, { decimals = false } = {}): string {
-  const cleaned = text.replace(decimals ? /[^\d.]/g : /\D/g, '');
-  const [int, ...rest] = cleaned.split('.');
-  const intPart = groupDigits(int.replace(/^0+(?=\d)/, ''));
-  return decimals && rest.length > 0 ? `${intPart}.${rest.join('').slice(0, 4)}` : intPart;
-}

@@ -1,14 +1,13 @@
 import { router, usePreventRemove } from 'expo-router';
 import { Copy, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
 
 import { useLedger } from '@/store/ledger';
 import { showToast } from '@/store/toast';
 import { ko } from '@/strings/ko';
 import { Button } from '@/ui/button';
 import { confirmAsync } from '@/ui/confirm';
-import { Sheet } from '@/ui/sheet';
+import { Sheet, SHEET_ACTION } from '@/ui/sheet';
 
 import { EntryForm } from './entry-form';
 import type { EntryFormMode } from './use-entry-form';
@@ -63,12 +62,12 @@ export function EntrySheet({ mode, close }: { mode: EntryFormMode; close: () => 
               icon={Copy}
               onPress={() => router.replace({ pathname: '/entry', params: { copy: form.id } })}
             />
-            <Button label={ko.common.save} onPress={() => form.save() && leave()} style={styles.grow} />
+            <Button label={ko.common.save} onPress={() => form.save() && leave()} style={SHEET_ACTION} />
           </>
         ) : (
           <>
             <Button label={ko.entryForm.saveAndNext} variant="outline" onPress={() => form.saveAndNext(ko.entryForm.savedNext)} />
-            <Button label={ko.common.save} onPress={() => form.save() && leave()} style={styles.grow} />
+            <Button label={ko.common.save} onPress={() => form.save() && leave()} style={SHEET_ACTION} />
           </>
         )
       }>
@@ -76,9 +75,3 @@ export function EntrySheet({ mode, close }: { mode: EntryFormMode; close: () => 
     </Sheet>
   );
 }
-
-const styles = StyleSheet.create({
-  // 저장 fills the rest of the footer but never gets narrower than this; at large text sizes
-  // it wraps to a full-width line of its own instead.
-  grow: { flexGrow: 1, flexBasis: 120 },
-});

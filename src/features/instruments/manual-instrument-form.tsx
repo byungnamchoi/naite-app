@@ -2,19 +2,25 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CAN } from '@/config/data-sources';
-import { CURRENCIES, INSTRUMENT_KINDS } from '@/domain/categories';
-import type { Currency, Instrument, InstrumentKind } from '@/domain/types';
-import { LIMITS, parseInstrument, parseNumberInput } from '@/domain/validate';
-import { knownInstrument, symbolCandidates } from '@/services/instruments/search';
+import { INSTRUMENT_KINDS } from '@/domain/categories';
+import type { Market } from '@/domain/market';
+import { buildSymbol, defaultMarket, KR_CODE_RE, MARKETS, normalizeCode } from '@/domain/market';
+import type { Instrument, InstrumentKind } from '@/domain/types';
+import { knownInstrument } from '@/services/instruments/search';
 import { ko } from '@/strings/ko';
 import { Alert } from '@/ui/alert';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
 import { Label } from '@/ui/label';
+import { Text } from '@/ui/text';
 import { ToggleGroup } from '@/ui/toggle-group';
 import { space } from '@/ui/tokens';
+import { KEEP_WORDS } from '@/ui/typography';
 
-const isKrxSymbol = (symbol: string) => symbol.endsWith('.KS') || symbol.endsWith('.KQ');
+import type { ManualErrors } from './manual-instrument-model';
+import { isCode, parseManualInstrument } from './manual-instrument-model';
+
+const listed = (symbol: string) => knownInstrument(symbol) !== undefined;
 
 /**
  * Adding an instrument by hand, with an optional price. Two ways in:
@@ -31,36 +37,33 @@ export function ManualInstrumentForm({
   initialCode?: string;
   onAdd: (instrument: Instrument, price: number | null) => void;
 }) {
-  const fixed = failure?.symbol ?? null;
-  const [code, setCode] = useState(() => (symbolCandidates(initialCode).length > 0 ? initialCode.trim().toUpperCase() : ''));
-  const typed = fixed ?? symbolCandidates(code)[0] ?? null;
-  const known = failure?.known ?? (typed ? knownInstrument(typed) : undefined);
+  // A code the price source could not confirm stays fixed; only its market is still open.
+  const fixed = failure ? normalizeCode(failure.symbol) : null;
+  const [typedCode, setCode] = useState(() => (isCode(initialCode) ? normalizeCode(initialCode) : ''));
+  const code = fixed ?? typedCode;
+  // Follows the code (a listed code's market, 해외 for a ticker) until the user picks one. A
+  // six-digit code the listing does not know starts on nothing: only the user knows its market.
+  const [marketChoice, setMarket] = useState<Market | null>(null);
+  const market = marketChoice ?? defaultMarket(code, listed);
+  const [known] = useState(() => failure?.known ?? (market ? knownInstrument(buildSymbol(code, market) ?? '') : undefined));
   const [name, setName] = useState(known?.name ?? '');
-  // Follows the code (six digits → 원) until the user picks one.
-  const [currencyChoice, setCurrency] = useState<Currency | null>(known?.currency ?? null);
-  const currency: Currency = currencyChoice ?? (typed && isKrxSymbol(typed) ? 'KRW' : 'USD');
   const [kind, setKind] = useState<InstrumentKind>(known?.kind ?? 'etf');
   const [price, setPrice] = useState('');
-  const [errors, setErrors] = useState<{ code?: string; name?: string; price?: string }>({});
-  const usd = currency === 'USD';
+  const [errors, setErrors] = useState<ManualErrors>({});
+  // Before a market is chosen a six-digit code is still 원 on either KRX market.
+  const usd = market ? market === 'overseas' : !KR_CODE_RE.test(code);
 
   const add = () => {
-    const instrument = typed ? parseInstrument({ symbol: typed, name, currency, kind }) : null;
-    const value = price.trim() ? parseNumberInput(price, LIMITS.price) : null;
-    const next = {
-      code: typed ? undefined : ko.instrumentForm.directFormatError,
-      name: name.trim() ? undefined : ko.instrumentForm.nameError,
-      price: price.trim() && value === null ? ko.entryForm.priceError : undefined,
-    };
-    setErrors(next);
-    if (instrument && !next.name && !next.price) onAdd(instrument, value);
+    const result = parseManualInstrument({ code, market, name, kind, price });
+    setErrors(result.ok ? {} : result.errors);
+    if (result.ok) onAdd(result.instrument, result.price);
   };
 
   return (
     <View style={styles.wrap}>
       {failure ? (
         <Alert
-          title={ko.instrumentForm.manualTitle(failure.symbol)}
+          title={ko.instrumentForm.manualTitle(code)}
           description={`${failure.reason} ${ko.instrumentForm.manualHint}`}
           live="polite"
         />
@@ -82,6 +85,23 @@ export function ManualInstrumentForm({
           maxLength={20}
         />
       )}
+      <View style={styles.block}>
+        <Label>{ko.instrumentForm.market}</Label>
+        <Text size="sm" tone="muted-foreground" {...KEEP_WORDS}>
+          {ko.instrumentForm.marketHint}
+        </Text>
+        <ToggleGroup
+          label={ko.instrumentForm.market}
+          options={MARKETS.map((m) => ({ key: m, label: ko.listedOn[m] }))}
+          value={market}
+          onChange={(m) => (setMarket(m), setErrors((e) => ({ ...e, market: undefined })))}
+        />
+        {errors.market ? (
+          <Text role="alert" size="xs" tone="destructive" weight="medium" {...KEEP_WORDS}>
+            {errors.market}
+          </Text>
+        ) : null}
+      </View>
       <Field
         label={ko.instrumentForm.name}
         value={name}
@@ -90,15 +110,6 @@ export function ManualInstrumentForm({
         maxLength={60}
         autoFocus={fixed !== null && !known}
       />
-      <View style={styles.block}>
-        <Label>{ko.instrumentForm.currency}</Label>
-        <ToggleGroup
-          label={ko.instrumentForm.currency}
-          options={CURRENCIES.map((c) => ({ key: c, label: `${ko.market[c]} (${c})` }))}
-          value={currency}
-          onChange={setCurrency}
-        />
-      </View>
       <View style={styles.block}>
         <Label>{ko.instrumentForm.kind}</Label>
         <ToggleGroup

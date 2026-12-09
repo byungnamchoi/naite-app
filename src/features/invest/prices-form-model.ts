@@ -4,7 +4,7 @@ import type { Currency, Quote } from '@/domain/types';
 import { USDKRW_SYMBOL } from '@/domain/types';
 import { LIMITS, parseNumberInput } from '@/domain/validate';
 import { priceText } from '@/features/ledger/entry-form-model';
-import { formatAmountInput } from '@/lib/format';
+import { numberText } from '@/lib/number-field';
 import { ko } from '@/strings/ko';
 
 /** One field: an instrument's price in its own currency, or the USD/KRW rate in 원. */
@@ -16,7 +16,7 @@ export const placeholderText = (r: PriceRow) =>
     ? ''
     : r.currency === 'KRW' && r.symbol !== USDKRW_SYMBOL
       ? priceText(r.current, r.currency)
-      : formatAmountInput(String(r.current), { decimals: true });
+      : numberText(r.current, 'decimal');
 
 export type BulkResult = { quotes: Quote[] } | { errors: Record<string, string> };
 

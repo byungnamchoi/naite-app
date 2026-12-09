@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { NumberField } from './number-field';
-import { editText, keyTarget, parseNumberText, stepBy, widestText } from './number-field';
+import { editText, groupedText, keyTarget, numberText, parseNumberText, stepBy, typedText, widestText } from './number-field';
 
 const pct: NumberField = { kind: 'percent', min: -20, max: 30, step: 0.5, bigStep: 5 };
 const won: NumberField = { kind: 'won', min: 0, max: 1e10, step: 50_000, bigStep: 500_000 };
@@ -102,5 +102,34 @@ describe('widestText', () => {
     expect(widestText(years)).toBe('00');
     expect(widestText(year)).toBe('0000');
     expect(widestText(won)).toBe('00,000,000');
+  });
+});
+
+describe('form number fields', () => {
+  it('lets typing alone while focused: no regrouping, only what the field takes', () => {
+    expect(typedText('1,2345', 'amount')).toBe('1,2345');
+    expect(typedText('12a.5원', 'amount')).toBe('125');
+    expect(typedText('1319.5867', 'decimal')).toBe('1319.5867');
+    expect(typedText('1.2.34567', 'decimal')).toBe('1.2345');
+  });
+
+  it('groups on blur', () => {
+    expect(groupedText('1234567', 'amount')).toBe('1,234,567');
+    expect(groupedText('1,2a34', 'amount')).toBe('1,234');
+    expect(groupedText('007', 'amount')).toBe('7');
+    expect(groupedText('1319.58', 'decimal')).toBe('1,319.58');
+    expect(groupedText('12.34567', 'decimal')).toBe('12.3456');
+    expect(groupedText('1,2345', 'amount')).toBe('12,345');
+  });
+
+  it('shows a filled-in number the way a typed one ends up', () => {
+    expect(numberText(1319.58, 'decimal')).toBe('1,319.58');
+    expect(numberText(1319.5800048828, 'decimal')).toBe('1,319.58');
+    expect(numberText(1500, 'decimal')).toBe('1,500');
+    expect(numberText(0.4572, 'decimal')).toBe('0.4572');
+    expect(numberText(185800, 'amount')).toBe('185,800');
+    expect(numberText(23719.6, 'amount')).toBe('23,720');
+    for (const n of [1319.58, 680, 0.4572, 1_250_000])
+      expect(groupedText(numberText(n, 'decimal'), 'decimal')).toBe(numberText(n, 'decimal'));
   });
 });

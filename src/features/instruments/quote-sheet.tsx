@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
 
 import { CAN } from '@/config/data-sources';
 import type { Instrument } from '@/domain/types';
@@ -10,7 +9,7 @@ import { useLedger } from '@/store/ledger';
 import { ko } from '@/strings/ko';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
-import { Sheet } from '@/ui/sheet';
+import { Sheet, SHEET_ACTION } from '@/ui/sheet';
 import { Text } from '@/ui/text';
 
 /** Manual price entry: always available, whatever the price source is doing. */
@@ -35,7 +34,7 @@ export function QuoteSheet({ instrument, close }: { instrument: Instrument; clos
       title={ko.quoteForm.title}
       description={instrument.name}
       onClose={close}
-      footer={<Button label={ko.common.save} onPress={save} style={styles.grow} />}>
+      footer={<Button label={ko.common.save} onPress={save} style={SHEET_ACTION} />}>
       <Field
         label={ko.quoteForm.price(usd ? '$' : ko.common.won)}
         value={price}
@@ -55,5 +54,3 @@ export function QuoteSheet({ instrument, close }: { instrument: Instrument; clos
     </Sheet>
   );
 }
-
-const styles = StyleSheet.create({ grow: { flex: 1 } });

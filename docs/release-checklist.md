@@ -14,17 +14,17 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 스토어 빌드에 들어가는 외부 데이터는 두 가지입니다. 둘 다 출시 전에 결론이 나야 합니다.
 
 1. **Yahoo 시세(해결됨).** Yahoo 약관은 앱이 시세를 자동으로 받아 가는 것을 허락하지 않습니다. 그래서 기본 빌드는 가격을 사용자가 넣고, 어떤 요청도 보내지 않습니다. `yahoo-unofficial`은 개발과 개인 설치에만 씁니다. `EXPO_PUBLIC_NAITE_RELEASE=store`인 빌드는 이 출처를 거부합니다(`assertReleasable`, `scripts/check-release.mjs`).
-2. **국내 종목 목록(결론 없음).** 앱에는 국내 주식과 ETF 3,972개의 코드, 이름, 시장 구분이 들어 있습니다(`assets/data/krx-listing.json`, 2026-12-08 기준). 출처는 한국투자증권 Open API의 공개 종목 마스터 파일(`kospi_code.mst`, `kosdaq_code.mst`)과 한국거래소 KIND 상장법인 목록입니다. 이 목록을 앱에 넣어 무료로 배포해도 되는지는 아직 확인하지 않았습니다. 두 출처의 약관 모두 앱 안 재배포를 명시적으로 허락하지 않습니다. 지금 기본값은 목록을 넣는 것(`EXPO_PUBLIC_NAITE_KRX_LISTING=on`)입니다.
+2. **국내 종목 목록(넣고 출시하기로 결정, 2026-12-09).** 앱에는 국내 주식과 ETF 3,972개의 코드, 이름, 시장 구분이 들어 있습니다(`assets/data/krx-listing.json`, 2026-12-08 기준). 출처는 한국투자증권 Open API의 공개 종목 마스터 파일(`kospi_code.mst`, `kosdaq_code.mst`)과 한국거래소 KIND 상장법인 목록입니다. 이 목록을 앱에 넣어 배포해도 된다는 명시적 허락은 없습니다. 사용자는 비슷한 앱들의 관행과 낮은 실제 위험을 보고 목록을 넣고 출시하기로 정했습니다. 관행은 허락의 근거가 아니므로, 권리자가 요청하면 바로 목록을 뺍니다. 광고나 구독을 붙일 때 다시 검토합니다. 두 출처의 약관 모두 앱 안 재배포를 명시적으로 허락하지 않습니다. 지금 기본값은 목록을 넣는 것(`EXPO_PUBLIC_NAITE_KRX_LISTING=on`)입니다.
    - 허락을 받으면 그대로 둡니다.
-   - 허락을 받지 못하거나 답이 없으면 `EXPO_PUBLIC_NAITE_KRX_LISTING=off`로 빌드합니다. 목록이 번들에서 빠지고(번들에서 0건 확인), 종목은 **직접 입력**으로 코드, 이름, 가격을 넣어 추가합니다.
-   - 아래 "한국거래소에 보낼 메일 초안"을 보낼지는 사용자가 정합니다. 마스터 파일을 낸 한국투자증권의 약관도 따로 확인합니다.
+   - 허락을 받지 못하거나 답이 없으면 `EXPO_PUBLIC_NAITE_KRX_LISTING=off`로 빌드합니다. 목록이 번들에서 빠지고(번들에서 0건 확인), 종목은 **직접 입력**으로 코드, 시장(코스피/코스닥/해외), 이름, 가격을 넣어 추가합니다. 목록이 없으면 6자리 코드의 시장을 미리 골라 둘 수 없어서 사용자가 꼭 고릅니다.
+   - 아래 "한국거래소에 보낼 메일 초안"은 선택 사항입니다. 보내지 않아도 출시를 막지 않습니다. 허락이 분명한 대안도 있습니다. 주식은 금융감독원 전자공시 자료(공공데이터포털 "공시정보 고유번호"는 이용 허락 범위 제한 없음, "기업개황"은 공공누리 제1유형)로 다시 만들 수 있습니다. ETF는 허락이 분명한 공식 출처를 찾지 못했습니다.
 
 미국 종목 62개의 한글 이름과 별명(`src/services/instruments/curated.ts`)은 직접 쓴 것입니다. 티커와 회사 이름은 사실 정보라 위 두 가지보다 위험이 낮습니다.
 
 ## 출시 순서
 
-1. **[결정]** 빌드 설정을 확정합니다. 가격은 직접 입력(기본값)입니다. 국내 종목 목록을 넣을지는 위 2번의 결론을 따릅니다. 목록을 빼면 `eas.json`의 `preview`와 `production`의 `env`에 `"EXPO_PUBLIC_NAITE_KRX_LISTING": "off"`를 넣습니다.
-2. **[법무]** 국내 종목 목록의 재배포 허락을 확인합니다. 메일 초안은 이 문서 끝에 있습니다.
+1. **[결정]** 빌드 설정을 확정합니다. 가격은 직접 입력(기본값)입니다. 국내 종목 목록은 넣습니다(위 2번). 나중에 목록을 빼려면 `eas.json`의 `preview`와 `production`의 `env`에 `"EXPO_PUBLIC_NAITE_KRX_LISTING": "off"`를 넣습니다.
+2. **[선택]** 국내 종목 목록의 재배포 허락을 한국거래소에 묻습니다. 메일 초안은 이 문서 끝에 있습니다. 출시를 막는 항목이 아닙니다.
 3. **[완료]** 번들 ID와 패키지 이름은 `com.naite.app`으로 확정했습니다(2026-12-09). 스토어에 한 번 올리면 바꿀 수 없습니다. Google Play에서 다른 개발자가 이미 쓰는 패키지 이름이면 올릴 수 없으니, 첫 업로드 때 확인합니다.
 4. **[결정]** 저작권자, 문의 메일, 첫 해, 시행일을 `src/config/legal.ts`의 `LEGAL`에서 확인합니다.
 5. **[법무]** 이용약관, 개인정보 처리방침, 투자 유의사항, 시세·데이터 안내를 전문가에게 검토받습니다. 문구는 앱이 하는 일을 코드에서 확인해 쓴 초안이고, 법률 검토를 받지 않았습니다. 고친 문구는 `src/strings/ko.ts`의 `ko.legal.docs`에 넣습니다.
@@ -35,7 +35,7 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 10. **[계정]** Apple Developer Program(연회비)과 Google Play 개발자 계정(1회 등록비)에 가입합니다.
 11. **[계정]** Expo 계정에 로그인하고 `npx eas-cli init`으로 프로젝트를 연결합니다. 이 명령은 `app.json`에 `extra.eas.projectId`를 씁니다.
 12. **[코드]** 버전을 확인합니다. 사용자에게 보이는 버전은 `app.json`의 `expo.version`(지금 `1.0.0`)입니다. 빌드 번호는 EAS가 올립니다(`appVersionSource: "remote"`, `autoIncrement`).
-13. **[코드]** 스토어 빌드를 만듭니다. `npx eas-cli build -p ios --profile production`, `npx eas-cli build -p android --profile production`. 설정이 스토어 빌드에 맞지 않으면 `eas-build-post-install` 단계에서 빌드가 멈춥니다. Android 빌드는 **(Android 미확인)** 입니다.
+13. **[코드]** 빌드 전에 `npx expo install --check`("Dependencies are up to date")와 `npx expo-doctor`(모든 검사 통과)를 확인합니다. 그다음 스토어 빌드를 만듭니다. `npx eas-cli build -p ios --profile production`, `npx eas-cli build -p android --profile production`. 설정이 스토어 빌드에 맞지 않으면 `eas-build-post-install` 단계에서 빌드가 멈춥니다. Android 빌드는 **(Android 미확인)** 입니다.
 14. **[계정]** App Store Connect에 앱을 만들고 아래 "Apple 양식 답"대로 채웁니다.
 15. **[계정]** Play Console에 앱을 만들고 아래 "Google Play 양식 답"대로 채웁니다. **(Android 미확인)**
 16. **[코드]** 스크린샷을 만듭니다(아래 "스크린샷 크기").

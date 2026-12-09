@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { Archive, Database, Info, Lock, ShieldCheck, Tags, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 
 import { LIMITS, parseNumberInput } from '@/domain/validate';
 import { appSourceFacts } from '@/features/legal/env';
-import { formatAmountInput } from '@/lib/format';
+import { numberText } from '@/lib/number-field';
 import { isEncryptedAtRest } from '@/services/storage';
 import { today } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
@@ -18,7 +18,7 @@ import { Field } from '@/ui/field';
 import { TextLink } from '@/ui/link';
 import { Section } from '@/ui/section';
 import { Separator } from '@/ui/separator';
-import { Sheet } from '@/ui/sheet';
+import { Sheet, SHEET_ACTION } from '@/ui/sheet';
 import { Switch } from '@/ui/switch';
 import { Text } from '@/ui/text';
 
@@ -31,7 +31,7 @@ export function SettingsSheet({ close }: { close: () => void }) {
   const loadSample = useLedger((s) => s.loadSample);
   const clearAll = useLedger((s) => s.clearAll);
 
-  const [cash, setCash] = useState(() => (settings.openingCashKRW > 0 ? formatAmountInput(String(settings.openingCashKRW)) : ''));
+  const [cash, setCash] = useState(() => (settings.openingCashKRW > 0 ? numberText(settings.openingCashKRW, 'amount') : ''));
   const [cashError, setCashError] = useState<string | null>(null);
   const [lockMessage, setLockMessage] = useState<string | null>(null);
   const [lockBusy, setLockBusy] = useState(false);
@@ -70,7 +70,7 @@ export function SettingsSheet({ close }: { close: () => void }) {
   };
 
   return (
-    <Sheet title={ko.settings.title} onClose={close} footer={<Button label={ko.common.save} onPress={save} style={styles.grow} />}>
+    <Sheet title={ko.settings.title} onClose={close} footer={<Button label={ko.common.save} onPress={save} style={SHEET_ACTION} />}>
       {dropped > 0 ? <Alert variant="destructive" description={ko.settings.dropped(dropped)} /> : null}
       <Field
         label={ko.settings.openingCash}
@@ -125,5 +125,3 @@ export function SettingsSheet({ close }: { close: () => void }) {
     </Sheet>
   );
 }
-
-const styles = StyleSheet.create({ grow: { flex: 1 } });

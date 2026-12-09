@@ -66,6 +66,37 @@ export function parseNumberText(text: string, field: NumberField, previous: numb
   return kept === n ? { kind: 'ok', value: n } : { kind: 'clamped', value: kept };
 }
 
+// ---- a form's number field (Field format="amount" | "decimal") ----
+
+/** Whole won, or a number with up to four decimals (dollar prices, the 원/달러 rate, quantities). */
+export type FieldFormat = 'amount' | 'decimal';
+const FIELD_DECIMALS = 4;
+const groupDigits = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+/**
+ * While the field has focus: only what it takes (digits and commas; one dot and four decimals
+ * for `decimal`), nothing regrouped, so the caret stays where the user put it.
+ */
+export function typedText(text: string, format: FieldFormat): string {
+  if (format === 'amount') return text.replace(/[^\d,]/g, '');
+  const [int, ...rest] = text.replace(/[^\d,.]/g, '').split('.');
+  return rest.length > 0 ? `${int}.${rest.join('').replace(/,/g, '').slice(0, FIELD_DECIMALS)}` : int;
+}
+
+/** The field's text at rest, on blur: digits grouped in threes, leading zeros dropped ("1319.58" → "1,319.58"). */
+export function groupedText(text: string, format: FieldFormat): string {
+  const cleaned = text.replace(format === 'decimal' ? /[^\d.]/g : /\D/g, '');
+  const [int, ...rest] = cleaned.split('.');
+  const intPart = groupDigits(int.replace(/^0+(?=\d)/, ''));
+  return format === 'decimal' && rest.length > 0 ? `${intPart}.${rest.join('').slice(0, FIELD_DECIMALS)}` : intPart;
+}
+
+/** A number a form fills in, as the field shows it at rest: rounded to the field's decimals, then grouped. */
+export function numberText(n: number, format: FieldFormat): string {
+  const decimals = format === 'decimal' ? FIELD_DECIMALS : 0;
+  return groupedText(String(round(n, decimals)), format);
+}
+
 /** One step up or down from `value`, kept within the bounds. */
 export function stepBy(value: number, field: NumberField, by: number): number {
   return clampTo(round(value + by, DECIMALS[field.kind]), field);

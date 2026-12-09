@@ -1,6 +1,7 @@
 // Instrument search: the bundled KRX listing (when the build ships it) and the curated US list
 // (offline, any language, web too), merged with the remote search for Latin text when there is one.
 
+import { KR_CODE_RE } from '@/domain/market';
 import type { Instrument, InstrumentKind, Quote } from '@/domain/types';
 import { parseSymbol } from '@/domain/validate';
 import type { PriceErrorKind, QuoteClient, SearchClient } from '@/services/prices/provider';
@@ -12,7 +13,6 @@ import type { Searchable, SearchIndex } from './match';
 import { buildIndex, matchIndex } from './match';
 
 const REMOTE_TIMEOUT_MS = 5000;
-const KR_CODE_RE = /^[0-9][0-9A-Z]{5}$/;
 const KINDS: Record<string, InstrumentKind> = { stock: 'stock', etf: 'etf' };
 const MARKETS = new Set(['KS', 'KQ']);
 

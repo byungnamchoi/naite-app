@@ -3,6 +3,7 @@
 
 import type { Capabilities, Recipient, Sent, SourceFacts } from '@/config/data-sources';
 import type { LegalDocKey } from '@/config/legal';
+import type { Market } from '@/domain/market';
 import type { AmountError, Operator } from '@/domain/amount-expr';
 import type { BackupProblem, PasswordStrength } from '@/domain/backup';
 import type { PeriodType } from '@/domain/filter';
@@ -237,6 +238,8 @@ export const ko = {
   planKind: { invest: '적립식 투자', income: '정기 수입', expense: '고정 지출' } satisfies Record<PlanKind, string>,
   instrumentKind: { stock: '주식', etf: 'ETF' } satisfies Record<InstrumentKind, string>,
   market: { KRW: '국내', USD: '해외' } satisfies Record<Currency, string>,
+  /** Where an instrument is listed, as the 직접 추가 form asks it. */
+  listedOn: { kospi: '코스피', kosdaq: '코스닥', overseas: '해외' } satisfies Record<Market, string>,
   scenario: { low: '보수적', base: '기본', high: '낙관적' } satisfies Record<Scenario, string>,
   /**
    * Where a price came from, said plainly ("직접 입력한 가격 · 12월 9일"). A fetched price can be
@@ -589,7 +592,7 @@ export const ko = {
     noResultsHint: (can: Capabilities) =>
       can.krxListing
         ? '국내 종목은 이름·초성·6자리 코드(예: 삼성전자, ㅅㅅㅈㅈ, 005930), 해외 종목은 티커나 영문 이름(예: VOO, Apple)으로 찾아 보세요. 목록에 없으면 직접 입력해 추가할 수 있어요.'
-        : '자주 찾는 미국 종목은 티커나 이름(예: VOO, 애플)으로 찾아 보세요. 국내 종목과 목록에 없는 종목은 이름, 코드, 통화, 종류를 직접 넣어 추가할 수 있어요.',
+        : '자주 찾는 미국 종목은 티커나 이름(예: VOO, 애플)으로 찾아 보세요. 국내 종목과 목록에 없는 종목은 코드, 시장, 이름, 종류를 직접 넣어 추가할 수 있어요.',
     searching: '해외 종목 찾는 중…',
     added: '추가됨',
     addedMessage: (name: string) => `${name}을(를) 추가했어요.`,
@@ -609,12 +612,15 @@ export const ko = {
     directFormatError: '코드 형식을 확인해 주세요. 예: 005930, VOO',
     backToSearch: '검색으로 돌아가기',
     manualTitle: (symbol: string) => `‘${symbol}’ 직접 추가`,
-    manualHint: '이름과 통화를 정하면 추가하고, 가격도 지금 넣거나 나중에 넣을 수 있어요.',
+    manualHint: '시장과 이름을 정하면 추가하고, 가격도 지금 넣거나 나중에 넣을 수 있어요.',
     newTitle: '직접 추가',
-    newHint: '이름, 코드, 통화, 종류를 넣어 주세요. 가격은 지금 넣거나 나중에 넣을 수 있어요.',
+    newHint: '코드, 시장, 이름, 종류를 넣어 주세요. 가격은 지금 넣거나 나중에 넣을 수 있어요.',
     codeHint: '국내는 6자리 코드(예: 005930), 해외는 티커(예: VOO)예요.',
     name: '이름',
-    currency: '통화',
+    market: '시장',
+    marketHint: '6자리 국내 코드는 코스피인지 코스닥인지 골라 주세요. 티커는 해외예요.',
+    marketError: '시장을 골라 주세요.',
+    marketMismatch: '6자리 국내 코드는 코스피나 코스닥, 티커는 해외를 골라 주세요.',
     kind: '종류',
     price: (unit: string) => `현재 가격 (${unit}, 선택)`,
     nameError: '이름을 입력해 주세요.',
