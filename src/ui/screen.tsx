@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PageFooter } from '@/features/legal/page-footer';
 import { ADD_ENTRY_CLEARANCE, AddEntryButton } from '@/features/navigation/add-entry-button';
 
-import { useBottomBar } from './bottom-bar';
+import { useBottomBar, useHidingChrome } from './bottom-bar';
 import { Heading } from './heading';
 import { ToastHost } from './toast';
 import { MAX_CONTENT_WIDTH, space } from './tokens';
@@ -67,9 +67,11 @@ export function Screen({
 }) {
   const colors = useColors();
   const { edge, clearance, probe } = useBottomClearance();
+  const hiding = useHidingChrome();
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <ScrollView
+        {...hiding}
         contentInsetAdjustmentBehavior="never"
         refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
@@ -136,9 +138,11 @@ export function ListScreen<T>({
 }) {
   const colors = useColors();
   const { edge, clearance, probe } = useBottomClearance();
+  const hiding = useHidingChrome();
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <FlatList
+        {...hiding}
         data={data}
         renderItem={renderItem}
         keyExtractor={keyExtractor}

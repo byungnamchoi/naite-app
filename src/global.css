@@ -52,6 +52,16 @@ textarea:focus-visible {
   }
 }
 
+/* Scrolling down the page slides the bar and 기록 추가 (src/features/navigation/add-entry-button.tsx)
+   out of the way together; the components set the hidden transform and opacity, this times it.
+   Reduce motion keeps both on screen (useChromeStays in src/ui/bottom-bar.ts). */
+#naite-bottom-bar,
+#naite-add-entry {
+  transition:
+    transform 200ms ease,
+    opacity 200ms ease;
+}
+
 /* The demo moves focus to the page after its notice closes. The page is not a control, so it shows no ring. */
 #naite-content:focus-visible {
   outline: none !important;
