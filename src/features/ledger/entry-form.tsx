@@ -2,6 +2,7 @@ import { Star } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
 import { ENTRY_KINDS, TRADE_SIDES } from '@/domain/categories';
 import { tradeAmountKRW } from '@/domain/portfolio';
 import { parseName } from '@/domain/taxonomy';
@@ -19,6 +20,7 @@ import { Disclosure } from '@/ui/disclosure';
 import { Field } from '@/ui/field';
 import { Label } from '@/ui/label';
 import { Money } from '@/ui/money';
+import { Switch } from '@/ui/switch';
 import { Tabs } from '@/ui/tabs';
 import { Text } from '@/ui/text';
 import { ToggleGroup } from '@/ui/toggle-group';
@@ -81,7 +83,7 @@ export function EntryForm({ form, mode }: { form: Form; mode: EntryFormMode }) {
           onChange={(k) => set('kind', k)}
         />
       ) : null}
-      {mode.type === 'plan' ? <Alert description={ko.entryForm.planDraftNote} /> : null}
+      {mode.type === 'plan' ? <Alert description={ko.entryForm.planDraftNote[CAN.fetchQuotes ? 'fetch' : 'manual']} /> : null}
       {isNew && cashKind ? <FavoritesRow onApply={(f) => form.applyFavorite(f, ko.entryForm.favoriteApplied(f.name))} /> : null}
       {/* Always mounted so a new message is read out; empty, it takes no room (its own negative gap). */}
       <View role="status" aria-live="polite" style={form.notice ? null : styles.emptyStatus}>
@@ -138,6 +140,14 @@ export function EntryForm({ form, mode }: { form: Form; mode: EntryFormMode }) {
               <Text tone="muted-foreground">{ko.entryForm.total}</Text>
               <Money value={tradeAmountKRW(form.preview)} size="lg" weight="semibold" />
             </View>
+          ) : null}
+          {form.priceOffer ? (
+            <Switch
+              label={ko.entryForm.usePrice(form.priceOffer.rate)}
+              description={ko.entryForm.usePriceHint}
+              checked={form.usePrice}
+              onChange={form.setUsePrice}
+            />
           ) : null}
         </>
       ) : (

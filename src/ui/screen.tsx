@@ -5,6 +5,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PageFooter } from '@/features/legal/page-footer';
+import { FloatingAddEntry } from '@/features/navigation/add-entry-button';
 
 import { useBottomBar } from './bottom-bar';
 import { Heading } from './heading';
@@ -17,8 +18,8 @@ import { useColors } from './use-theme';
  * a toast can sit above it. Two parts, both measured:
  * - the native bottom safe area of this screen (iOS: tab bar + the 기록 추가 accessory, 139pt on
  *   an iPhone 17e), read from an empty SafeAreaView pinned to the bottom;
- * - app chrome the platform does not count (web: 기록 추가 + navigation, Android: the floating
- *   기록 추가), from the bottom-bar store.
+ * - app chrome the platform does not count (web: 기록 추가 + navigation; Android and iOS before
+ *   26: the floating 기록 추가 this screen draws at its safe bottom edge), from the bottom-bar store.
  * The scroll views add this as plain padding with automatic inset adjustment off. UIKit's
  * automatic inset covered the same area, but React Native's scrollTo/scrollToEnd clamp to the
  * content size without it, so a scripted scroll stopped 139pt short of the real end.
@@ -34,7 +35,7 @@ function useBottomClearance() {
       onLayout={(e) => setSafeBottom(Math.round(e.nativeEvent.layout.height))}
     />
   );
-  return { clearance: bar + safeBottom, probe };
+  return { clearance: bar + safeBottom, safeBottom, probe };
 }
 
 /**
@@ -64,7 +65,7 @@ export function Screen({
   refreshControl?: ReactElement<RefreshControlProps>;
 }) {
   const colors = useColors();
-  const { clearance, probe } = useBottomClearance();
+  const { clearance, safeBottom, probe } = useBottomClearance();
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -84,6 +85,7 @@ export function Screen({
         {footer ? <Footer /> : null}
       </ScrollView>
       {probe}
+      <FloatingAddEntry bottom={safeBottom} />
       <View pointerEvents="box-none" style={[styles.toastLayer, { bottom: clearance }]}>
         <ToastHost style={styles.toast} />
       </View>
@@ -132,7 +134,7 @@ export function ListScreen<T>({
   footer?: boolean;
 }) {
   const colors = useColors();
-  const { clearance, probe } = useBottomClearance();
+  const { clearance, safeBottom, probe } = useBottomClearance();
   return (
     <SafeAreaView edges={['top']} style={[styles.fill, { backgroundColor: colors.background }]}>
       <FlatList
@@ -160,6 +162,7 @@ export function ListScreen<T>({
         windowSize={7}
       />
       {probe}
+      <FloatingAddEntry bottom={safeBottom} />
       <View pointerEvents="box-none" style={[styles.toastLayer, { bottom: clearance }]}>
         <ToastHost style={styles.toast} />
       </View>

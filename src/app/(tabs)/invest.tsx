@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { CalendarClock, ChartPie, Plus } from 'lucide-react-native';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
 import { ExplainButton } from '@/features/glossary/explain-button';
 import { HoldingRow } from '@/features/invest/holding-row';
 import { PriceStatus } from '@/features/invest/price-status';
@@ -39,7 +40,9 @@ export default function InvestScreen() {
     <Screen
       title={ko.invest.title}
       refreshControl={
-        <RefreshControl refreshing={loading} onRefresh={() => void refreshQuotes()} tintColor={colors['muted-foreground']} />
+        CAN.refresh ? (
+          <RefreshControl refreshing={loading} onRefresh={() => void refreshQuotes()} tintColor={colors['muted-foreground']} />
+        ) : undefined
       }>
       {valuation.costKRW > 0 ? (
         <View style={styles.stats}>
@@ -72,9 +75,14 @@ export default function InvestScreen() {
           <CardTitle>{ko.invest.holdings}</CardTitle>
         </CardHeader>
         <CardContent>
-          {rows.length > 0 ? <PriceStatus fx={fx} /> : null}
+          {rows.length > 0 ? <PriceStatus fx={fx} positions={valuation.positions} /> : null}
           {rows.length === 0 ? (
-            <Empty icon={ChartPie} title={ko.invest.holdings} description={ko.invest.empty} level={3} />
+            <Empty
+              icon={ChartPie}
+              title={ko.invest.holdings}
+              description={ko.invest.empty[CAN.fetchQuotes ? 'fetch' : 'manual']}
+              level={3}
+            />
           ) : (
             <List label={ko.invest.holdings}>
               {rows.map((inst, i) => (

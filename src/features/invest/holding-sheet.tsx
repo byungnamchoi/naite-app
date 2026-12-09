@@ -6,7 +6,7 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import type { Instrument, TradeEntry } from '@/domain/types';
 import { ExplainButton } from '@/features/glossary/explain-button';
-import { formatAsOf, formatDate, formatPrice, formatQuantity } from '@/lib/format';
+import { formatDate, formatPrice, formatQuantity, formatQuoteWhen } from '@/lib/format';
 import { usePortfolio } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
 import { ko } from '@/strings/ko';
@@ -96,7 +96,7 @@ export function HoldingSheet({ instrument, close }: { instrument: Instrument; cl
           </Text>
           {quote ? (
             <Text size="xs" tone="muted-foreground">
-              {ko.invest.priceMeta(ko.quoteSource[quote.source], formatAsOf(quote.asOf))}
+              {ko.invest.priceMeta(ko.quoteSource[quote.source], formatQuoteWhen(quote))}
             </Text>
           ) : null}
         </Figure>

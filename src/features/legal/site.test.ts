@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+
+import listingJson from '@/assets/data/krx-listing.json';
+
+import type { DataSources } from '@/config/data-sources';
+import { DEFAULT_SOURCES, PERSONAL_YAHOO_SOURCES } from '@/config/data-sources';
+import { LEGAL, SITE_DOCS, SITE_PAGES } from '@/config/legal';
+import { escapeHtml } from '@/lib/legal-html';
+import { ko } from '@/strings/ko';
+
+import type { ListingSummary } from './facts';
+import { buildSourceFacts } from './facts';
+import { buildSite, SOURCES_META } from './site';
+// The committed pages, as text (Vite's ?raw).
+import committedIndex from '../../../site/index.html?raw';
+import committedInvesting from '../../../site/investing.html?raw';
+import committedPrivacy from '../../../site/privacy.html?raw';
+import committedTerms from '../../../site/terms.html?raw';
+
+const LISTING: ListingSummary = { generatedAt: listingJson.generatedAt, source: listingJson.source, count: listingJson.counts.total };
+const listingFor = (s: DataSources) => (s.krxListing ? LISTING : null);
+
+const inApp = (sources: DataSources, key: (typeof SITE_DOCS)[number]) =>
+  ko.legal.docs[key]({ holder: LEGAL.holder, email: LEGAL.contactEmail, sources: buildSourceFacts(sources, listingFor(sources)) });
+
+describe.each([
+  ['default (manual prices)', DEFAULT_SOURCES],
+  ['default without the KRX listing', { ...DEFAULT_SOURCES, krxListing: false }],
+  ['personal Yahoo', PERSONAL_YAHOO_SOURCES],
+] as const)('site pages, %s build', (_, sources) => {
+  const pages = buildSite(sources, listingFor(sources));
+
+  it('has the index and one page per published notice', () => {
+    expect(Object.keys(pages).sort()).toEqual(['index.html', ...Object.values(SITE_PAGES)].sort());
+  });
+
+  it.each(SITE_DOCS)('%s carries every section, paragraph and list item of the in-app text, escaped', (key) => {
+    const html = pages[SITE_PAGES[key]];
+    const d = inApp(sources, key);
+    const texts = [d.title, d.summary, ...d.sections.flatMap((s) => [s.heading, ...s.body.flat()])];
+    expect(texts.filter((t) => !html.includes(escapeHtml(t)))).toEqual([]);
+    expect(html.match(/<h2>/g)).toHaveLength(d.sections.length);
+  });
+
+  it('the index lists every notice and the support contact', () => {
+    const html = pages['index.html'];
+    for (const key of SITE_DOCS) expect(html).toContain(`<a href="${SITE_PAGES[key]}">${escapeHtml(ko.legal.titles[key])}</a>`);
+    expect(html).toContain(`<a href="mailto:${LEGAL.contactEmail}">${LEGAL.contactEmail}</a>`);
+  });
+});
+
+describe('site pages follow the build', () => {
+  it('the default build names no price service and says nothing leaves the device', () => {
+    const privacy = buildSite(DEFAULT_SOURCES, LISTING)['privacy.html'];
+    expect(privacy).not.toMatch(/Yahoo|비공식/);
+    expect(privacy).toContain('이 앱은 시세를 자동으로 받아오지 않아요');
+  });
+
+  it('a personal Yahoo build names Yahoo Finance as the recipient', () => {
+    expect(buildSite(PERSONAL_YAHOO_SOURCES, LISTING)['privacy.html']).toContain('Yahoo Finance');
+  });
+});
+
+describe('the committed site/ is current', () => {
+  // Rebuilt with the settings it records; a change to the notices without `node scripts/build-site.mjs` fails here.
+  const committed: Record<string, string> = {
+    'index.html': committedIndex,
+    'investing.html': committedInvesting,
+    'privacy.html': committedPrivacy,
+    'terms.html': committedTerms,
+  };
+  const read = (file: string) => committed[file];
+  const meta = new RegExp(`<meta name="${SOURCES_META}" content="([^"]*)">`).exec(read('index.html'));
+  const unescape = (s: string) =>
+    s
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+  const recorded = JSON.parse(unescape(meta?.[1] ?? 'null')) as DataSources;
+
+  it('covers every page the build writes', () => {
+    expect(Object.keys(committed).sort()).toEqual(Object.keys(buildSite(recorded, listingFor(recorded))).sort());
+  });
+
+  it.each(['index.html', ...Object.values(SITE_PAGES)])('%s matches a fresh render', (file) => {
+    expect(read(file)).toBe(buildSite(recorded, listingFor(recorded))[file]);
+  });
+});

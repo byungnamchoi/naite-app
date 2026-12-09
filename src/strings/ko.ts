@@ -1,6 +1,7 @@
 // Every user-facing string. Screens import `ko` and never inline Korean copy.
 // Keyed tables use `satisfies Record<Key, string>` so a new key without a label fails to compile.
 
+import type { Capabilities, Recipient, Sent, SourceFacts } from '@/config/data-sources';
 import type { LegalDocKey } from '@/config/legal';
 import type { AmountError, Operator } from '@/domain/amount-expr';
 import type { BackupProblem, PasswordStrength } from '@/domain/backup';
@@ -18,10 +19,8 @@ export type LegalDoc = { title: string; summary: string; sections: readonly Lega
 export type LegalVars = {
   holder: string;
   email: string;
-  listingDate: string;
-  listingSource: string;
-  listingCount: number;
-  usCount: number;
+  /** This build's data sources (src/config/data-sources.ts): the notices name only what it uses. */
+  sources: SourceFacts;
 };
 
 /** Each notice's name, the same in the footer, 정보 and the notice itself. */
@@ -33,8 +32,68 @@ const LEGAL_TITLES = {
   trademarks: '상표 안내',
 } satisfies Record<LegalDocKey, string>;
 
+/** Why prices are typed, in one plain sentence (first run, empty 투자, the price card). */
+const WHY_MANUAL = '무료로 쓸 수 있는 시세가 없어서, 가격은 증권사 앱에서 보고 직접 넣어요.';
+
 /** Said the same way on 미래 and in 투자 유의사항. */
 const NO_GUARANTEE = '과거 수익률과 앱이 보여 주는 예상 금액은 미래의 결과를 보장하지 않아요.';
+
+/** Said wherever a build that fetches nothing explains itself. */
+const NO_FETCH = '이 앱은 시세를 자동으로 받아오지 않아요.';
+
+/** What a remote source receives, short (설정) and in full (개인정보 처리방침). */
+const SENT_SHORT = {
+  symbols: '종목 코드',
+  fxCode: '원/달러 환율 코드',
+  searchText: '영문·숫자 검색어',
+  fxRequest: '환율 요청',
+} satisfies Record<Sent, string>;
+const SENT_FULL = {
+  symbols: '시세를 받을 종목 코드(예: 005930.KS, VOO)',
+  fxCode: '원/달러 환율 코드(KRW=X)',
+  searchText: '종목 검색창에 영문·숫자로 입력한 검색어. 한글이 들어간 검색어는 기기 안 목록에서만 찾고 보내지 않아요.',
+  fxRequest: '환율을 달라는 요청. 기록이나 기기 정보는 들어 있지 않아요.',
+} satisfies Record<Sent, string>;
+const sentList = (sends: readonly Sent[]) => sends.map((k) => SENT_SHORT[k]).join(', ');
+
+/** "Yahoo Finance" or "한국수출입은행(나이테가 운영하는 중계 서버 fx.example.com 경유)". */
+const via = (r: Pick<Recipient, 'name' | 'access' | 'host'>) =>
+  r.access === 'proxy' ? `${r.name}(나이테가 운영하는 중계 서버 ${r.host} 경유)` : r.name;
+
+/** A Korean particle after `word`: the first form after a final consonant (가격은, 가격과), the second after a vowel (시세는, 시세와). */
+function josa(word: string, afterConsonant: string, afterVowel: string): string {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return word + (c >= 0 && c < 11172 && c % 28 !== 0 ? afterConsonant : afterVowel);
+}
+
+/** "시세와 환율", "시세", "환율": what this build fetches (fetched = true) or leaves to the user (false). Empty when none. */
+function pricesWord(f: SourceFacts, fetched: boolean): string {
+  const parts = [
+    (f.quotes !== null) === fetched ? (fetched ? '시세' : '종목 가격') : null,
+    (f.fx !== null) === fetched ? (fetched ? '환율' : '원/달러 환율') : null,
+  ];
+  const [a, b] = parts.filter((p): p is string => p !== null);
+  return b ? `${josa(a, '과', '와')} ${b}` : (a ?? '');
+}
+
+/** Where fetched prices come from, one sentence per source. */
+function sourceLines(f: SourceFacts): string[] {
+  const lines: string[] = [];
+  const unofficial = (name: string, what: string) =>
+    `${josa(what, '은', '는')} ${name}에서 공식으로 공개하지 않은(비공식) 경로로 받아 와요. 나이테는 ${name}와 제휴하지 않았고, 이 경로는 예고 없이 막히거나 바뀔 수 있어요.`;
+  if (f.quotes) lines.push(f.quotes.access === 'unofficial' ? unofficial(f.quotes.name, '시세') : `시세는 ${f.quotes.name}에서 받아 와요.`);
+  if (f.fx) {
+    const sameAsQuotes = f.quotes !== null && f.quotes.name === f.fx.name;
+    if (sameAsQuotes) lines.push('원/달러 환율도 같은 곳에서 받아요(KRW=X).');
+    else if (f.fx.access === 'proxy')
+      lines.push(`원/달러 환율은 ${f.fx.name}이 공개하는 환율을 나이테가 운영하는 중계 서버를 거쳐 받아요.`);
+    else lines.push(unofficial(f.fx.name, '원/달러 환율'));
+  }
+  return lines;
+}
+
+/** Trademark lines for the sources a build names. */
+const SOURCE_TRADEMARKS: Record<string, string> = { 'Yahoo Finance': 'Yahoo와 Yahoo Finance는 Yahoo의 상표예요.' };
 
 export const ko = {
   appName: '나이테',
@@ -61,6 +120,7 @@ export const ko = {
     decrease: (what: string) => `${what} 줄이기`,
     increase: (what: string) => `${what} 늘리기`,
     undo: '되돌리기',
+    nextField: '다음',
     expand: '펼치기',
     collapse: '접기',
     more: '더보기',
@@ -178,8 +238,13 @@ export const ko = {
   instrumentKind: { stock: '주식', etf: 'ETF' } satisfies Record<InstrumentKind, string>,
   market: { KRW: '국내', USD: '해외' } satisfies Record<Currency, string>,
   scenario: { low: '보수적', base: '기본', high: '낙관적' } satisfies Record<Scenario, string>,
-  /** Shown with the quote's time ("최근 시세 · 12/8 15:30"). Quotes can be delayed, so never call them real-time. */
-  quoteSource: { live: '최근 시세', manual: '직접 입력', trade: '거래 환율' },
+  /**
+   * Where a price came from, said plainly ("직접 입력한 가격 · 12월 9일"). A fetched price can be
+   * delayed, so never call it real-time. `trade`: the rate of the last dollar trade.
+   */
+  quoteSource: { live: '자동으로 받은 가격', manual: '직접 입력한 가격', trade: '마지막 달러 거래' },
+  /** The same for the USD/KRW rate. */
+  rateSource: { live: '자동으로 받은 환율', manual: '직접 입력한 환율', trade: '마지막 달러 거래 환율' },
   priceError: {
     invalid_symbol: '종목 코드 형식이 올바르지 않아요.',
     network: '시세 서버에 연결하지 못했어요.',
@@ -195,7 +260,7 @@ export const ko = {
     cash: '현금',
     investments: '투자 자산',
     totalPnl: '평가 손익',
-    asOf: (t: string) => `${t} 시세 기준`,
+    asOf: { fetch: (t: string) => `${t} 시세 기준`, manual: (t: string) => `${t} 가격 기준` },
     thisMonth: '이번 달 현금 흐름',
     income: '수입',
     expense: '지출',
@@ -233,7 +298,10 @@ export const ko = {
     },
     instrument: {
       title: '첫 종목',
-      body: '갖고 있거나 사려는 주식·ETF를 하나 추가해 보세요. 추가하면 다음 단계로 넘어가요.',
+      body: {
+        fetch: '갖고 있거나 사려는 주식·ETF를 하나 추가해 보세요. 추가하면 다음 단계로 넘어가요.',
+        manual: `갖고 있거나 사려는 주식·ETF를 하나 추가해 보세요. ${WHY_MANUAL}`,
+      },
       action: '종목 추가',
     },
     plan: {
@@ -353,6 +421,9 @@ export const ko = {
   },
 
   entryForm: {
+    /** A trade's price as the instrument's current price (builds where prices are typed). */
+    usePrice: (rate: boolean) => (rate ? '이 가격과 환율을 지금 가격으로 쓰기' : '이 가격을 지금 가격으로 쓰기'),
+    usePriceHint: '투자 탭의 평가 금액을 이 가격으로 계산해요. 따로 가격을 넣지 않아도 돼요.',
     newTitle: '새 기록',
     editTitle: '기록 수정',
     kind: '종류',
@@ -418,7 +489,10 @@ export const ko = {
     total: '합계',
     deleteConfirm: '이 기록을 삭제할까요?',
     planNote: '정기 계획에서 만든 기록이에요. 삭제하면 이번 달 기록할 항목에 다시 나타나요.',
-    planDraftNote: '정기 계획과 오늘 가격으로 채웠어요. 저장 전에 고칠 수 있어요.',
+    planDraftNote: {
+      fetch: '정기 계획과 오늘 가격으로 채웠어요. 저장 전에 고칠 수 있어요.',
+      manual: '정기 계획과 마지막으로 넣은 가격으로 채웠어요. 저장 전에 고칠 수 있어요.',
+    },
   },
 
   invest: {
@@ -428,11 +502,14 @@ export const ko = {
     realized: '실현 손익',
     holdings: '보유 종목',
     addInstrument: '종목 추가',
-    empty: '보유 종목이 없어요. 종목을 추가하고 매수를 기록해 보세요.',
+    empty: {
+      fetch: '보유 종목이 없어요. 종목을 추가하고 매수를 기록해 보세요.',
+      manual: `보유 종목이 없어요. 종목을 추가하고 매수를 기록해 보세요. ${WHY_MANUAL}`,
+    },
     quantity: '수량',
     avgCost: '평균 단가',
     price: '현재가',
-    noPrice: '시세 없음 · 평균 단가로 계산',
+    noPrice: '가격 없음 · 평균 단가로 계산',
     priceMeta: (source: string, at: string) => `${source} · ${at}`,
     setPrice: '가격 입력',
     trade: '매매 기록',
@@ -440,7 +517,8 @@ export const ko = {
     refreshing: '시세를 불러오는 중…',
     refreshed: (ok: number, at: string) => `${ok}개 시세를 ${at}에 갱신했어요.`,
     refreshFailed: (reason: string) => `${reason} 마지막으로 알려진 가격을 보여드려요.`,
-    fx: (rate: string, source: string) => `환율 ${rate}원 · ${source}`,
+    /** "직접 입력한 환율 1,385.20원 · 12월 9일" */
+    fxLine: (source: string, rate: string, when: string) => `${source} ${rate}원 · ${when}`,
     plans: '정기 계획',
     plansHint: '매달 할 일을 정해 두면 홈에서 한 번에 기록할 수 있어요.',
     addPlan: '계획 추가',
@@ -452,13 +530,26 @@ export const ko = {
     removeConfirm: (name: string) => `${name}을(를) 종목 목록에서 삭제할까요?`,
     removeDone: (name: string) => `${name}을(를) 목록에서 삭제했어요.`,
     openHint: '보유 현황, 최근 거래, 가격 입력',
+    /** Builds that do not fetch prices: each row says which price it uses and since when ("직접 입력한 가격 23,720원 · 12월 9일"). */
+    priceLine: (source: string, price: string, when: string) => `${source} ${price} · ${when}`,
+    noPriceShort: '가격 없음 · 평균 단가로 계산',
+    setPrices: '가격 한꺼번에 입력',
+    setPricesHint: '모든 종목의 가격과 환율을 한 화면에서 고쳐요',
+    rowPrice: '가격',
+    rowPriceHint: (name: string) => `${name}의 지금 가격을 넣어요`,
+    manualNote: WHY_MANUAL,
+    fxNone: '환율을 아직 넣지 않았어요. 달러 종목은 산 때의 환율로 계산해요.',
+    reminderTitle: '가격 확인',
+    reminderStale: (n: number, days: number) => `${days}일 넘게 그대로인 가격이 ${n}개 있어요.`,
+    reminderMissing: (n: number) => `가격을 아직 넣지 않은 종목이 ${n}개 있어요. 지금은 평균 단가로 계산해요.`,
   },
 
   /** Choosing the instrument in a trade or a plan (src/features/instruments/instrument-picker.tsx). */
   picker: {
     find: '종목 찾기',
     findOther: '다른 종목 찾기',
-    findHint: '국내·해외 종목 전체에서 찾아요',
+    findHint: (can: Capabilities) =>
+      can.searchRemotely && can.krxListing ? '국내·해외 종목 전체에서 찾아요' : '앱에 든 목록에서 찾거나 직접 입력해요',
     none: '아직 추가한 종목이 없어요. 찾아서 고르면 목록에도 추가돼요.',
     picked: (name: string) => `${name}을(를) 골랐어요.`,
     quoteLoading: '시세를 불러오는 중…',
@@ -484,21 +575,29 @@ export const ko = {
   instrumentForm: {
     title: '종목 추가',
     search: '종목 검색',
-    searchPlaceholder: '예: 삼성전자, ㅅㅅㅈㅈ, 005930, VOO, 애플',
-    searchHint: '국내 주식·ETF는 이름·초성·코드로 기기 안 목록에서 찾고, 영문·티커는 해외 시세 서버에서도 찾아요.',
+    searchPlaceholder: (can: Capabilities) => (can.krxListing ? '예: 삼성전자, ㅅㅅㅈㅈ, 005930, VOO, 애플' : '예: VOO, 애플, 테슬라'),
+    searchHint: (can: Capabilities) =>
+      [
+        can.krxListing
+          ? '국내 주식·ETF는 이름·초성·코드로 기기 안 목록에서 찾아요.'
+          : '자주 찾는 미국 종목은 이름·티커로 기기 안 목록에서 찾아요.',
+        can.searchRemotely ? '영문·티커는 해외 시세 서버에서도 찾아요.' : '목록에 없는 종목은 ‘직접 입력’으로 추가해요.',
+      ].join(' '),
     results: '검색 결과',
     resultsCount: (n: number) => `검색 결과 ${n}개`,
     noResultsTitle: (q: string) => `‘${q}’에 맞는 종목이 없어요`,
-    noResultsHint:
-      '국내 종목은 이름·초성·6자리 코드(예: 삼성전자, ㅅㅅㅈㅈ, 005930), 해외 종목은 티커나 영문 이름(예: VOO, Apple)으로 찾아 보세요. 목록에 없으면 코드를 직접 입력해 추가할 수 있어요.',
+    noResultsHint: (can: Capabilities) =>
+      can.krxListing
+        ? '국내 종목은 이름·초성·6자리 코드(예: 삼성전자, ㅅㅅㅈㅈ, 005930), 해외 종목은 티커나 영문 이름(예: VOO, Apple)으로 찾아 보세요. 목록에 없으면 직접 입력해 추가할 수 있어요.'
+        : '자주 찾는 미국 종목은 티커나 이름(예: VOO, 애플)으로 찾아 보세요. 국내 종목과 목록에 없는 종목은 이름, 코드, 통화, 종류를 직접 넣어 추가할 수 있어요.',
     searching: '해외 종목 찾는 중…',
     added: '추가됨',
     addedMessage: (name: string) => `${name}을(를) 추가했어요.`,
     popular: '인기 종목',
     remoteFailed: '해외 시세 서버 검색을 지금 쓸 수 없어 기기 안 목록에서만 찾았어요.',
     listingDate: (date: string) => `국내 종목 목록 기준일 ${date}`,
-    direct: '코드 직접 입력',
-    directMore: '찾는 종목이 없나요? 코드 직접 입력',
+    direct: { fetch: '코드 직접 입력', manual: '직접 입력' },
+    directMore: { fetch: '찾는 종목이 없나요? 코드 직접 입력', manual: '찾는 종목이 없나요? 직접 입력' },
     pickTitle: '종목 찾기',
     pickHint: '고른 종목은 목록에 추가되고, 쓰던 기록에 바로 들어가요.',
     pick: '선택',
@@ -511,6 +610,9 @@ export const ko = {
     backToSearch: '검색으로 돌아가기',
     manualTitle: (symbol: string) => `‘${symbol}’ 직접 추가`,
     manualHint: '이름과 통화를 정하면 추가하고, 가격도 지금 넣거나 나중에 넣을 수 있어요.',
+    newTitle: '직접 추가',
+    newHint: '이름, 코드, 통화, 종류를 넣어 주세요. 가격은 지금 넣거나 나중에 넣을 수 있어요.',
+    codeHint: '국내는 6자리 코드(예: 005930), 해외는 티커(예: VOO)예요.',
     name: '이름',
     currency: '통화',
     kind: '종류',
@@ -520,9 +622,29 @@ export const ko = {
 
   quoteForm: {
     title: '가격 직접 입력',
-    hint: '시세를 불러올 수 없을 때 쓰는 가격이에요. 다음에 시세를 새로 받아 오면 그 가격으로 바뀌어요.',
+    hint: {
+      fetch: '시세를 불러올 수 없을 때 쓰는 가격이에요. 다음에 시세를 새로 받아 오면 그 가격으로 바뀌어요.',
+      manual: '증권사 앱이나 거래소 사이트에서 본 가격을 넣어 주세요. 넣은 날짜와 함께 보여 줘요.',
+    },
     price: (unit: string) => `현재 가격 (${unit})`,
     current: (source: string, at: string) => `지금 쓰는 가격: ${source} · ${at}`,
+  },
+
+  /** 가격 한꺼번에 입력 (src/features/invest/prices-sheet.tsx). */
+  pricesForm: {
+    title: '가격 한꺼번에 입력',
+    description: '바뀐 가격만 넣고 한 번에 저장해요. 비워 둔 칸은 그대로예요. 같은 가격을 넣으면 날짜만 오늘로 바뀌어요.',
+    instruments: '종목 가격',
+    fx: '원/달러 환율',
+    fxLabel: '1달러에 (원)',
+    priceLabel: (name: string, unit: string) => `${name} (${unit})`,
+    none: '아직 넣은 가격이 없어요.',
+    empty: '종목이 없어요. 종목을 추가하면 여기서 가격을 넣을 수 있어요.',
+    saved: (n: number) => `가격 ${n}개를 저장했어요.`,
+    undone: '저장하기 전 가격으로 되돌렸어요.',
+    unchanged: '바뀐 가격이 없어요.',
+    errors: (n: number) => `${n}개 칸을 확인해 주세요.`,
+    fxError: '1원부터 100,000원 사이로 넣어 주세요.',
   },
 
   planForm: {
@@ -538,7 +660,10 @@ export const ko = {
     category: '분류',
     active: '사용',
     activeHint: '끄면 홈의 이번 달 기록할 항목에 나타나지 않아요',
-    investHint: '기록할 때 그날 가격과 환율로 수량을 계산하고, 저장 전에 고칠 수 있어요.',
+    investHint: {
+      fetch: '기록할 때 그날 가격과 환율로 수량을 계산하고, 저장 전에 고칠 수 있어요.',
+      manual: '기록할 때 마지막으로 넣은 가격과 환율로 수량을 계산하고, 저장 전에 고칠 수 있어요.',
+    },
     delete: '계획 삭제',
     deleteConfirm: '이 정기 계획을 삭제할까요? 이미 남긴 기록은 그대로예요.',
   },
@@ -593,8 +718,10 @@ export const ko = {
     clearAll: '모든 데이터 삭제',
     clearAllConfirm: '기록, 종목, 계획, 설정을 모두 지울까요? 되돌릴 수 없어요.',
     dropped: (n: number) => `손상된 항목 ${n}개를 건너뛰고 불러왔어요.`,
-    about:
-      '시세와 해외 종목 검색은 Yahoo Finance 비공식 경로를 써요. 종목 코드와 영문·숫자 검색어만 보내고, 기록은 기기 밖으로 나가지 않아요.',
+    about: (f: SourceFacts) =>
+      f.recipients.length === 0
+        ? '이 앱은 시세를 자동으로 받아오지 않아요. 가격과 환율은 직접 넣고, 어떤 정보도 기기 밖으로 나가지 않아요.'
+        : `${f.recipients.map((r) => `${r.name}에 ${sentList(r.sends)}`).join(', ')}만 보내요. 기록은 기기 밖으로 나가지 않아요.`,
     backup: '백업·내보내기',
     backupHint: '기록을 파일로 저장해 두거나 되살리고, 엑셀(CSV)과 PDF로 내보내요.',
     info: '정보',
@@ -730,7 +857,7 @@ export const ko = {
       '평가 손익(원)',
       '수익률(%)',
     ],
-    priceSource: { live: '최근 시세', manual: '직접 입력', cost: '평균 단가(가격 정보 없음)' },
+    priceSource: { live: '자동으로 받은 가격', manual: '직접 입력한 가격', cost: '평균 단가(가격 정보 없음)' },
   },
 
   report: {
@@ -772,7 +899,7 @@ export const ko = {
     noEntries: '이 기간에는 기록이 없어요.',
     continued: '(이어서)',
     quoteTime: (source: string, time: string) => `${source} · ${time} 기준`,
-    noQuote: '받아 온 시세 없음 (평균 단가로 계산)',
+    noQuote: '가격 정보 없음 (평균 단가로 계산)',
   },
 
   loader: { loading: '불러오는 중' },
@@ -805,6 +932,18 @@ export const ko = {
     mailVersion: '앱 버전',
     mailPlatform: '플랫폼',
     platform: { ios: 'iOS', android: 'Android', web: '웹', other: '기타' },
+  },
+
+  /** The notices as web pages (scripts/build-site.mjs) and the links to them in 정보. */
+  site: {
+    pageTitle: (title: string, app: string) => `${title} · ${app}`,
+    skip: '본문으로 건너뛰기',
+    nav: '약관과 안내',
+    indexTitle: (app: string) => `${app} 약관과 안내`,
+    indexIntro: (app: string) =>
+      `${josa(app, '은', '는')} 수입, 지출, 투자 기록을 기기 안에 저장하고 계산해 보여 주는 개인용 기록 앱이에요. 앱의 설정 › 정보에서 보는 문서와 같은 내용이에요.`,
+    docsHeading: '문서',
+    viewOnWeb: '웹에서 보기',
   },
 
   licenses: {
@@ -850,8 +989,10 @@ export const ko = {
           {
             heading: '보증하지 않는 것',
             body: [
-              '나이테는 지금 모습 그대로 제공돼요. 계산 결과, 시세, 종목 정보가 정확하거나 빠짐없거나 늘 쓸 수 있다고 약속하지 않아요.',
-              '시세는 다른 서비스에서 받아 오기 때문에 늦거나 틀릴 수 있고, 예고 없이 받을 수 없게 될 수도 있어요.',
+              '나이테는 지금 모습 그대로 제공돼요. 계산 결과, 가격, 종목 정보가 정확하거나 빠짐없거나 늘 쓸 수 있다고 약속하지 않아요.',
+              v.sources.quotes || v.sources.fx
+                ? `${josa(pricesWord(v.sources, true), '은', '는')} 다른 서비스에서 받아 오기 때문에 늦거나 틀릴 수 있고, 예고 없이 받을 수 없게 될 수도 있어요.`
+                : `${NO_FETCH} 앱이 보여 주는 가격과 환율은 이용자가 직접 넣은 값이에요.`,
             ],
           },
           {
@@ -882,12 +1023,15 @@ export const ko = {
 
       privacy: (v: LegalVars): LegalDoc => ({
         title: LEGAL_TITLES.privacy,
-        summary: '나이테는 회원 가입이 없고, 기록을 서버로 보내지 않아요. 무엇이 어디에 저장되고 무엇이 기기 밖으로 나가는지 적었어요.',
+        summary:
+          v.sources.recipients.length === 0
+            ? `나이테는 회원 가입이 없고, 기록을 서버로 보내지 않아요. ${NO_FETCH} 무엇이 어디에 저장되는지 적었어요.`
+            : '나이테는 회원 가입이 없고, 기록을 서버로 보내지 않아요. 무엇이 어디에 저장되고 무엇이 기기 밖으로 나가는지 적었어요.',
         sections: [
           {
             heading: '저장하는 정보와 위치',
             body: [
-              '앱에 입력한 수입·지출·투자 기록, 종목, 정기 계획, 분류·태그·즐겨찾기, 설정, 마지막으로 받은 시세는 이 기기 안에만 저장돼요.',
+              `앱에 입력한 수입·지출·투자 기록, 종목, 정기 계획, 분류·태그·즐겨찾기, 설정, ${v.sources.quotes || v.sources.fx ? '마지막으로 받은 시세와 직접 넣은 가격' : '직접 넣은 가격과 환율'}은 이 기기 안에만 저장돼요.`,
               [
                 'iPhone과 Android에서는 기록을 AES-256-GCM으로 암호화해서 저장하고, 암호화 키는 기기의 보안 저장소(iOS 키체인, Android 키스토어로 보호되는 저장소)에 둬요.',
                 '웹 미리보기에서는 브라우저 저장소(localStorage)에 암호화하지 않고 저장해요. 설정 화면에도 그렇게 표시돼요.',
@@ -900,15 +1044,17 @@ export const ko = {
           },
           {
             heading: '기기 밖으로 나가는 정보',
-            body: [
-              '시세와 종목 검색을 위해 Yahoo Finance에 다음만 보내요.',
-              [
-                '시세를 받을 종목 코드(예: 005930.KS, VOO)와 원/달러 환율 코드',
-                '종목 검색창에 영문·숫자로 입력한 검색어. 한글이 들어간 검색어는 기기 안 목록에서만 찾고 보내지 않아요.',
-              ],
-              '금액, 수량, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고, 쿠키도 보내지 않아요.',
-              '여느 인터넷 요청처럼, 요청을 받는 Yahoo 서버는 기기의 IP 주소 같은 접속 정보를 볼 수 있어요. 그 정보는 Yahoo의 정책에 따라 처리돼요.',
-            ],
+            body:
+              v.sources.recipients.length === 0
+                ? [
+                    `없어요. ${NO_FETCH} 가격과 환율은 이용자가 직접 넣고, 앱이 스스로 인터넷에 보내는 요청이 없어서 기록도, 종목 코드나 검색어도 기기 밖으로 나가지 않아요.`,
+                    '문의 메일이나 오픈소스 저장소 링크처럼 이용자가 직접 여는 메일 앱과 브라우저는 그 앱의 정책을 따라요.',
+                  ]
+                : [
+                    ...v.sources.recipients.flatMap((r) => [`${via(r)}에 다음만 보내요.`, r.sends.map((k) => SENT_FULL[k])]),
+                    '금액, 수량, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고, 쿠키도 보내지 않아요.',
+                    `여느 인터넷 요청처럼, 요청을 받는 서버(${v.sources.recipients.map((r) => r.host).join(', ')})는 기기의 IP 주소 같은 접속 정보를 볼 수 있어요. 그 정보는 각 서버 운영자의 정책에 따라 처리돼요.`,
+                  ],
           },
           {
             heading: '백업 파일과 내보낸 파일',
@@ -970,7 +1116,7 @@ export const ko = {
         ],
       }),
 
-      investing: (): LegalDoc => ({
+      investing: (v: LegalVars): LegalDoc => ({
         title: LEGAL_TITLES.investing,
         summary: '나이테는 기록하고 계산하는 도구예요. 투자를 권하거나 조언하지 않아요.',
         sections: [
@@ -984,7 +1130,7 @@ export const ko = {
           {
             heading: '기록과 계산 도구예요',
             body: [
-              '평가 금액, 평가 손익, 실현 손익, 예상 자산은 입력한 기록과 받아 온 시세로 계산한 값이에요.',
+              `평가 금액, 평가 손익, 실현 손익, 예상 자산은 입력한 기록과 ${v.sources.quotes ? '받아 온 시세' : '직접 넣은 가격'}로 계산한 값이에요.`,
               '세금, 거래 수수료, 배당, 환전 비용은 계산에 넣지 않아서 실제 계좌의 금액과 다를 수 있어요.',
             ],
           },
@@ -1003,57 +1149,80 @@ export const ko = {
         ],
       }),
 
-      data: (v: LegalVars): LegalDoc => ({
-        title: LEGAL_TITLES.data,
-        summary: '시세와 종목 정보를 어디서 받아 오는지, 어떤 한계가 있는지 적었어요.',
-        sections: [
-          {
-            heading: '시세는 늦거나 틀릴 수 있어요',
-            body: [
-              '앱의 시세와 환율은 거래소에서 바로 오는 값이 아니라 다른 서비스에서 받아 온 값이에요. 늦게 반영되거나 틀릴 수 있으니 실제 거래의 근거로 쓰지 마세요.',
-              '받아 온 가격에는 ‘최근 시세’와 그 가격의 시각을, 직접 넣은 가격에는 ‘직접 입력’과 넣은 시각을 함께 보여 줘요.',
-            ],
-          },
-          {
-            heading: '시세와 환율 출처',
-            body: [
-              'Yahoo Finance에서 공식으로 공개하지 않은(비공식) 경로로 받아 와요. 나이테는 Yahoo와 제휴하지 않았고, 이 경로는 예고 없이 막히거나 바뀔 수 있어요.',
-              '원/달러 환율도 같은 곳에서 받아요(KRW=X).',
-            ],
-          },
-          {
-            heading: '시세를 받지 못하면',
-            body: [
-              [
-                '마지막으로 받은 가격이나 직접 입력한 가격을 그 시각과 함께 보여 줘요.',
-                '가격을 한 번도 받지 못한 종목은 평균 단가로 평가해요.',
-                '환율을 받지 못하면 마지막 달러 거래에 적은 환율(거래 환율)을 써요.',
-                '웹 미리보기에서는 브라우저 보안 정책(CORS) 때문에 시세를 받지 못할 수 있어요.',
+      data: (v: LegalVars): LegalDoc => {
+        const f = v.sources;
+        const fetched = pricesWord(f, true);
+        const typed = pricesWord(f, false);
+        const sections: LegalSection[] = [];
+        if (fetched)
+          sections.push(
+            {
+              heading: '시세는 늦거나 틀릴 수 있어요',
+              body: [
+                `앱의 ${josa(fetched, '은', '는')} 거래소에서 바로 오는 값이 아니라 다른 서비스에서 받아 온 값이에요. 늦게 반영되거나 틀릴 수 있으니 실제 거래의 근거로 쓰지 마세요.`,
+                '받아 온 가격에는 ‘자동으로 받은 가격’과 그 날짜·시각을, 직접 넣은 가격에는 ‘직접 입력한 가격’과 넣은 날짜를 함께 보여 줘요.',
               ],
-            ],
-          },
-          {
-            heading: '국내 종목 목록',
+            },
+            { heading: '시세와 환율 출처', body: sourceLines(f) },
+          );
+        if (typed)
+          sections.push({
+            heading: '직접 넣는 가격',
             body: [
-              `국내 주식·ETF ${v.listingCount.toLocaleString('ko-KR')}개의 코드와 이름은 앱에 들어 있는 목록에서 찾아요. 목록 기준일은 ${v.listingDate}이에요.`,
-              [
-                '종목 코드, 이름, 시장 구분: 한국투자증권 Open API의 공개 종목 마스터 파일(코스피, 코스닥)',
-                '정식 회사명(검색 별명): 한국거래소 KIND 상장법인 목록',
-              ],
-              '기준일 이후의 신규 상장, 상장 폐지, 이름 변경은 앱이 업데이트되기 전까지 반영되지 않아요. 목록에 없는 종목은 코드를 직접 입력해 추가할 수 있어요.',
-              `목록 파일에 적힌 출처: ${v.listingSource}`,
+              `${f.quotes || f.fx ? '' : `${NO_FETCH} `}${josa(typed, '은', '는')} 이용자가 증권사 앱이나 거래소 사이트에서 보고 직접 넣은 값이에요.`,
+              '직접 넣은 가격에는 ‘직접 입력한 가격’과 넣은 날짜를 함께 보여 주고, 오래된 가격은 다시 넣도록 알려 드려요. 거래를 기록할 때 그 가격을 지금 가격으로 쓸 수도 있어요.',
             ],
-          },
+          });
+        sections.push({
+          heading: fetched ? '시세를 받지 못하면' : '가격이 없으면',
+          body: [
+            [
+              ...(fetched ? ['마지막으로 받은 가격이나 직접 입력한 가격을 그 시각과 함께 보여 줘요.'] : []),
+              '가격을 모르는 종목은 평균 단가로 평가해요.',
+              '원/달러 환율을 모르면 마지막 달러 거래에 적은 환율(거래 환율)을 써요.',
+              ...(fetched ? ['웹 미리보기에서는 브라우저 보안 정책(CORS) 때문에 시세를 받지 못할 수 있어요.'] : []),
+            ],
+          ],
+        });
+        sections.push(
+          f.listing
+            ? {
+                heading: '국내 종목 목록',
+                body: [
+                  `국내 주식·ETF ${f.listing.count.toLocaleString('ko-KR')}개의 코드와 이름은 앱에 들어 있는 목록에서 찾아요. 목록 기준일은 ${f.listing.date}이에요.`,
+                  [
+                    '종목 코드, 이름, 시장 구분: 한국투자증권 Open API의 공개 종목 마스터 파일(코스피, 코스닥)',
+                    '정식 회사명(검색 별명): 한국거래소 KIND 상장법인 목록',
+                  ],
+                  '기준일 이후의 신규 상장, 상장 폐지, 이름 변경은 앱이 업데이트되기 전까지 반영되지 않아요. 목록에 없는 종목은 직접 입력해 추가할 수 있어요.',
+                  `목록 파일에 적힌 출처: ${f.listing.source}`,
+                ],
+              }
+            : {
+                heading: '국내 종목',
+                body: ['이 앱에는 국내 종목 목록이 들어 있지 않아요. 국내 종목은 이름, 6자리 코드, 통화, 종류를 직접 넣어 추가해요.'],
+              },
           {
             heading: '해외 종목 목록',
             body: [
-              `자주 찾는 미국 주식·ETF ${v.usCount}개는 한글 이름과 함께 앱에 넣어 두었어요. 그 밖의 해외 종목은 영문·숫자 검색어로 Yahoo Finance 검색에서 찾아요.`,
+              `자주 찾는 미국 주식·ETF ${f.usCount}개는 한글 이름과 함께 앱에 넣어 두었어요. ${
+                f.search
+                  ? `그 밖의 해외 종목은 영문·숫자 검색어로 ${f.search.name} 검색에서 찾아요.`
+                  : '그 밖의 종목은 이름, 코드, 통화, 종류를 직접 넣어 추가해요.'
+              }`,
             ],
           },
-        ],
-      }),
+        );
+        return {
+          title: LEGAL_TITLES.data,
+          summary: fetched
+            ? '시세와 종목 정보를 어디서 받아 오는지, 어떤 한계가 있는지 적었어요.'
+            : `${NO_FETCH} 가격과 종목 정보가 어디서 오는지, 어떤 한계가 있는지 적었어요.`,
+          sections,
+        };
+      },
 
-      trademarks: (): LegalDoc => ({
+      trademarks: (v: LegalVars): LegalDoc => ({
         title: LEGAL_TITLES.trademarks,
         summary: '앱에 나오는 이름과 상표는 각 소유자의 것이에요.',
         sections: [
@@ -1065,12 +1234,17 @@ export const ko = {
           },
           {
             heading: '제휴하지 않아요',
-            body: ['나이테는 이 회사들, 거래소, 시세를 받아 오는 서비스와 제휴하거나 후원·보증을 받지 않았어요.'],
+            body: ['나이테는 이 회사들, 거래소, 앱이 쓰는 데이터 출처와 제휴하거나 후원·보증을 받지 않았어요.'],
           },
           {
             heading: '그 밖의 상표',
             body: [
-              'Yahoo와 Yahoo Finance는 Yahoo의 상표예요. Apple, iPhone, Face ID는 Apple Inc.의 상표이고, Android는 Google LLC의 상표예요.',
+              [
+                ...new Set([v.sources.quotes, v.sources.fx, v.sources.search].map((p) => (p ? SOURCE_TRADEMARKS[p.name] : undefined))),
+                'Apple, iPhone, Face ID는 Apple Inc.의 상표이고, Android는 Google LLC의 상표예요.',
+              ]
+                .filter((t): t is string => t !== undefined)
+                .join(' '),
             ],
           },
         ],

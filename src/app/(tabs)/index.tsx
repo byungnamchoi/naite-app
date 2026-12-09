@@ -12,6 +12,7 @@ import { DuePlansCard } from '@/features/home/due-plans-card';
 import { MonthFlowCard } from '@/features/home/month-flow-card';
 import { NetWorthCard } from '@/features/home/net-worth-card';
 import { GuideCard } from '@/features/home/guide-card';
+import { PriceReminder } from '@/features/invest/price-reminder';
 import { useAutoRefresh } from '@/features/prices/use-auto-refresh';
 import { today, usePortfolio } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
@@ -59,6 +60,7 @@ export default function HomeScreen() {
       {guiding && !hasData ? null : (
         <>
           <NetWorthCard />
+          <PriceReminder positions={valuation.positions} />
           {plans.length > 0 ? <DuePlansCard due={due} /> : null}
           <MonthFlowCard flow={thisMonth} />
           <CashflowCard flows={flows} />

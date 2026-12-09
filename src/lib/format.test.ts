@@ -8,9 +8,11 @@ import {
   formatWonReading,
   formatDate,
   formatFullDate,
+  formatMonthDay,
   formatPct,
   formatPrice,
   formatQuantity,
+  formatQuoteWhen,
   formatWon,
   formatWonKorean,
   formatWonShort,
@@ -87,5 +89,22 @@ describe('formatWonReading', () => {
       '1억 2,000만원',
       '9,000원',
     ]);
+  });
+});
+
+describe('formatMonthDay / formatQuoteWhen', () => {
+  const now = new Date(2026, 11, 9, 15, 0);
+  it('says the day, with the year only when it is not this year', () => {
+    expect(formatMonthDay('2026-12-09', now)).toBe('12월 9일');
+    expect(formatMonthDay('2025-12-31', now)).toBe('2025년 12월 31일');
+    expect(formatMonthDay(new Date(2026, 0, 2, 9).toISOString(), now)).toBe('1월 2일');
+    expect(formatMonthDay('nonsense', now)).toBe('nonsense');
+  });
+
+  it('gives a typed price its day and a fetched one its day and time', () => {
+    const asOf = new Date(2026, 11, 8, 15, 30).toISOString();
+    expect(formatQuoteWhen({ asOf, source: 'manual' }, now)).toBe('12월 8일');
+    expect(formatQuoteWhen({ asOf: '2026-12-03', source: 'trade' }, now)).toBe('12월 3일');
+    expect(formatQuoteWhen({ asOf, source: 'live' }, now)).toBe('12월 8일 15:30');
   });
 });

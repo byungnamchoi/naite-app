@@ -1,14 +1,14 @@
 // Unofficial Yahoo Finance endpoints. Untrusted input: every field is checked.
 
 import type { Currency, Instrument, InstrumentKind } from '@/domain/types';
+import { USDKRW_SYMBOL } from '@/domain/types';
 import { cleanText, inBounds, LIMITS, parseSymbol, TEXT_LIMITS } from '@/domain/validate';
 
-import type { PriceProvider, QuoteResult } from './provider';
+import { fetchJson } from './http';
+import type { FxClient, PriceProvider, QuoteResult } from './provider';
 import { PriceError } from './provider';
 
 const BASE = 'https://query1.finance.yahoo.com';
-const TIMEOUT_MS = 8000;
-const MAX_BODY_CHARS = 200_000;
 const SEARCH_RE = /^[A-Za-z0-9 .&-]{1,30}$/;
 const US_EXCHANGES = new Set(['NMS', 'NGM', 'NCM', 'NYQ', 'PCX', 'ASE', 'BTS']);
 const KINDS: Record<string, InstrumentKind> = { EQUITY: 'stock', ETF: 'etf' };
@@ -71,29 +71,6 @@ export function parseSearch(json: unknown): Instrument[] {
   return out.slice(0, 10);
 }
 
-async function fetchJson(url: string): Promise<unknown> {
-  if (!url.startsWith('https://')) throw new PriceError('network');
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' }, credentials: 'omit' });
-    if (res.status === 404) throw new PriceError('not_found');
-    if (!res.ok) throw new PriceError('network');
-    const text = await res.text();
-    if (text.length > MAX_BODY_CHARS) throw new PriceError('bad_response');
-    try {
-      return JSON.parse(text);
-    } catch {
-      throw new PriceError('bad_response');
-    }
-  } catch (e) {
-    if (e instanceof PriceError) throw e;
-    throw new PriceError(controller.signal.aborted ? 'timeout' : 'network');
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 export const yahooProvider: PriceProvider = {
   async quote(raw) {
     const symbol = parseSymbol(raw);
@@ -108,4 +85,9 @@ export const yahooProvider: PriceProvider = {
     const json = await fetchJson(`${BASE}/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0&listsCount=0`);
     return parseSearch(json);
   },
+};
+
+/** USD/KRW from the same chart endpoint (KRW=X). */
+export const yahooFx: FxClient = {
+  usdKrw: async () => (await yahooProvider.quote(USDKRW_SYMBOL)).quote,
 };

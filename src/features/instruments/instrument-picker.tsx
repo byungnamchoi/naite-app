@@ -3,6 +3,7 @@ import { Search } from 'lucide-react-native';
 import { useEffect, useMemo, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
 import { quickChoices } from '@/domain/instrument-choices';
 import { beginPick, clearPick, useInstrumentPick } from '@/store/instrument-pick';
 import { useLedger } from '@/store/ledger';
@@ -69,7 +70,7 @@ export function InstrumentPicker({
       )}
       <Button
         label={choices.length > 0 ? ko.picker.findOther : ko.picker.find}
-        hint={ko.picker.findHint}
+        hint={ko.picker.findHint(CAN)}
         icon={Search}
         variant="outline"
         onPress={find}

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import type { TagColor } from '@/domain/types';
 
+import { HIDDEN_GLYPH } from './icon';
 import { Text } from './text';
 import { radius, space, TAG_COLORS, TOUCH } from './tokens';
 import { useTheme } from './use-theme';
@@ -48,9 +49,7 @@ export function Toggle({
           opacity: down ? 0.8 : 1,
         },
       ]}>
-      {pressed ? (
-        <Check size={16} color={fg} strokeWidth={2.5} aria-hidden accessibilityElementsHidden importantForAccessibility="no" />
-      ) : null}
+      {pressed ? <Check size={16} color={fg} strokeWidth={2.5} {...HIDDEN_GLYPH} /> : null}
       <Text weight="medium" style={{ color: fg }}>
         {label}
       </Text>

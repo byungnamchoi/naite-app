@@ -11,7 +11,7 @@ import { holdings, tradeAmountKRW, usdKrw, valuation } from '@/domain/portfolio'
 import type { Position } from '@/domain/portfolio';
 import { taxonomy } from '@/domain/taxonomy';
 import type { CategoryId, Entry, ISODate, LedgerData, MonthKey } from '@/domain/types';
-import { formatAsOf, formatDate, formatPct, formatPrice, formatQuantity, formatWon, formatYmd } from '@/lib/format';
+import { formatDate, formatPct, formatPrice, formatQuantity, formatQuoteWhen, formatWon, formatYmd } from '@/lib/format';
 import { ko } from '@/strings/ko';
 
 export type ReportSpan = { kind: 'month'; year: number; month: number } | { kind: 'year'; year: number };
@@ -114,7 +114,7 @@ function quoteLine(data: ReportData): string {
     (a, q) => (a === null || q.asOf > a.asOf ? q : a),
     null,
   );
-  return latest ? ko.report.quoteTime(ko.quoteSource[latest.source], formatAsOf(latest.asOf)) : ko.report.noQuote;
+  return latest ? ko.report.quoteTime(ko.quoteSource[latest.source], formatQuoteWhen(latest)) : ko.report.noQuote;
 }
 
 export function reportHtml({

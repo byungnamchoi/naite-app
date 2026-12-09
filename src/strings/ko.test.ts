@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
+import type { DataSources } from '@/config/data-sources';
+import { DEFAULT_SOURCES, PERSONAL_YAHOO_SOURCES, sourceFacts } from '@/config/data-sources';
 import type { LegalDocKey } from '@/config/legal';
 import { LEGAL, LEGAL_DOCS } from '@/config/legal';
 
 import type { LegalDoc, LegalVars } from './ko';
 import { ko } from './ko';
 
-const VARS: LegalVars = {
-  holder: LEGAL.holder,
-  email: LEGAL.contactEmail,
-  listingDate: '2026년 12월 8일',
-  listingSource: 'KIS master files',
-  listingCount: 3972,
-  usCount: 62,
-};
+const LISTING = { date: '2026년 12월 8일', source: 'KIS master files', count: 3972 };
+const varsFor = (s: DataSources): LegalVars => ({ holder: LEGAL.holder, email: LEGAL.contactEmail, sources: sourceFacts(s, LISTING, 62) });
+const VARS = varsFor(DEFAULT_SOURCES);
 
-const read = (key: LegalDocKey): LegalDoc => (ko.legal.docs[key] as (v: LegalVars) => LegalDoc)(VARS);
+const readWith = (vars: LegalVars, key: LegalDocKey): LegalDoc => ko.legal.docs[key](vars);
+const read = (key: LegalDocKey): LegalDoc => readWith(VARS, key);
 const flatten = (doc: LegalDoc) => [doc.title, doc.summary, ...doc.sections.flatMap((s) => [s.heading, ...s.body.flat()])].join('\n');
 
 /**
@@ -40,11 +38,11 @@ function allText(node: unknown, out: string[] = [], depth = 0): string[] {
 }
 
 describe('user-facing wording', () => {
-  // Quotes can be minutes old or stale; the app says "최근 시세" and the time instead.
-  it('never calls a quote real-time', () => {
+  // Prices can be days old; the app says where each came from and when ("직접 입력한 가격 · 12월 9일").
+  it('never calls a price real-time', () => {
     const text = allText(ko);
     expect(text.length).toBeGreaterThan(500);
-    expect(text.some((t) => t.includes('최근 시세'))).toBe(true);
+    expect(text.some((t) => t.includes('직접 입력한 가격'))).toBe(true);
     // Function results are walked too (this one only exists inside 시세·데이터 안내).
     expect(text.some((t) => t.includes('3,972'))).toBe(true);
     expect(text.filter((t) => t.includes('실시간'))).toEqual([]);
@@ -84,6 +82,51 @@ describe('legal notices', () => {
   it('reads listing facts from the variables, not from fixed copy', () => {
     const data = flatten(read('data'));
     expect(data).toContain('3,972');
-    expect(data).toContain(VARS.listingDate);
+    expect(data).toContain(LISTING.date);
+  });
+});
+
+describe('legal notices follow the build', () => {
+  const manual = VARS;
+  const yahoo = varsFor(PERSONAL_YAHOO_SOURCES);
+  const all = (vars: LegalVars) => LEGAL_DOCS.map((k) => flatten(readWith(vars, k))).join('\n');
+
+  it('names Yahoo only in a personal build that turns it on', () => {
+    expect(flatten(readWith(yahoo, 'privacy'))).toContain('Yahoo Finance에 다음만 보내요');
+    expect(flatten(readWith(yahoo, 'data'))).toContain('비공식');
+    expect(flatten(readWith(yahoo, 'trademarks'))).toContain('Yahoo의 상표');
+  });
+
+  it('says nothing leaves the device in the default build, and names no source it does not use', () => {
+    const privacy = readWith(manual, 'privacy');
+    const offDevice = privacy.sections.find((s) => s.heading === '기기 밖으로 나가는 정보');
+    expect(offDevice?.body[0]).toMatch(/^없어요\. 이 앱은 시세를 자동으로 받아오지 않아요\./);
+    expect(all(manual)).not.toMatch(/Yahoo|비공식|KRW=X|받아 온 시세|시세를 받을/);
+    expect(flatten(readWith(manual, 'data'))).toContain('이 앱은 시세를 자동으로 받아오지 않아요');
+    expect(flatten(readWith(manual, 'terms'))).toContain('이 앱은 시세를 자동으로 받아오지 않아요');
+  });
+
+  it('leaves the KRX listing out when the build does not ship it', () => {
+    const noListing = varsFor({ ...DEFAULT_SOURCES, krxListing: false });
+    const data = flatten(readWith(noListing, 'data'));
+    expect(data).not.toContain('3,972');
+    expect(data).not.toContain('KIND');
+    expect(data).toContain('국내 종목 목록이 들어 있지 않아요');
+  });
+
+  it('names the proxy that receives the rate request when only the rate is fetched', () => {
+    const vars = varsFor({ ...DEFAULT_SOURCES, fx: { provider: 'exim-proxy', baseUrl: 'https://fx.example.com' } });
+    const privacy = flatten(readWith(vars, 'privacy'));
+    expect(privacy).toContain('한국수출입은행(나이테가 운영하는 중계 서버 fx.example.com 경유)에 다음만 보내요');
+    expect(privacy).not.toContain('Yahoo');
+    expect(flatten(readWith(vars, 'data'))).toContain('종목 가격은 이용자가');
+    expect(flatten(readWith(vars, 'data'))).toContain('앱의 환율은 거래소에서');
+    expect(flatten(readWith(vars, 'terms'))).toContain('환율은 다른 서비스에서');
+  });
+
+  it('uses the right particle after each word', () => {
+    expect(all(yahoo)).toContain('시세와 환율은');
+    expect(all(manual)).toContain('종목 가격과 원/달러 환율은');
+    expect(all(varsFor({ ...PERSONAL_YAHOO_SOURCES, fx: 'manual' }))).toContain('시세는 다른 서비스에서');
   });
 });

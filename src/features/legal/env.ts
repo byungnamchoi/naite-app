@@ -1,14 +1,15 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
+import { SOURCES } from '@/config/data-sources';
 import { LEGAL } from '@/config/legal';
 import type { MailEnv } from '@/lib/legal';
 import { contactMailto, copyrightLine, copyrightYears } from '@/lib/legal';
-import { formatYmd } from '@/lib/format';
-import { US_POPULAR } from '@/services/instruments/curated';
 import { listingInfo } from '@/services/instruments/search';
 import type { LegalVars } from '@/strings/ko';
 import { ko } from '@/strings/ko';
+
+import { buildSourceFacts } from './facts';
 
 /** The app version from app.json, as built into this binary or bundle. */
 export const appVersion = Constants.expoConfig?.version ?? '—';
@@ -31,11 +32,7 @@ export const contactHref = () =>
 /** "© 2026 나이테. All rights reserved.", the year range following the device clock. */
 export const copyright = () => copyrightLine(LEGAL.holder, copyrightYears(LEGAL.firstYear, new Date().getFullYear()));
 
-export const legalVars = (): LegalVars => ({
-  holder: LEGAL.holder,
-  email: LEGAL.contactEmail,
-  listingDate: formatYmd(listingInfo.generatedAt),
-  listingSource: listingInfo.source,
-  listingCount: listingInfo.count,
-  usCount: US_POPULAR.length,
-});
+/** What this build does with data sources, for the notices and 설정. */
+export const appSourceFacts = () => buildSourceFacts(SOURCES, listingInfo);
+
+export const legalVars = (): LegalVars => ({ holder: LEGAL.holder, email: LEGAL.contactEmail, sources: appSourceFacts() });

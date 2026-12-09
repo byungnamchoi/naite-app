@@ -1,4 +1,5 @@
-import { formatAsOf } from '@/lib/format';
+import { CAN } from '@/config/data-sources';
+import { formatQuoteWhen } from '@/lib/format';
 import { usePortfolio } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
 import { ko } from '@/strings/ko';
@@ -33,7 +34,9 @@ export function NetWorthCard() {
           ) : null}
           {latest ? (
             <Text size="xs" tone="muted-foreground">
-              {ko.home.asOf(formatAsOf(latest))}
+              {ko.home.asOf[CAN.fetchQuotes ? 'fetch' : 'manual'](
+                formatQuoteWhen({ asOf: latest, source: CAN.fetchQuotes ? 'live' : 'manual' }),
+              )}
             </Text>
           ) : null}
         </>

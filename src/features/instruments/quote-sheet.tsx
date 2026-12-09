@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
 import type { Instrument } from '@/domain/types';
 import { LIMITS, parseNumberInput } from '@/domain/validate';
 import { priceText } from '@/features/ledger/entry-form-model';
-import { formatAsOf } from '@/lib/format';
+import { formatQuoteWhen } from '@/lib/format';
 import { useLedger } from '@/store/ledger';
 import { ko } from '@/strings/ko';
 import { Button } from '@/ui/button';
@@ -43,12 +44,12 @@ export function QuoteSheet({ instrument, close }: { instrument: Instrument; clos
         suffix={usd ? '$' : ko.common.won}
         size="lg"
         error={error}
-        description={ko.quoteForm.hint}
+        description={ko.quoteForm.hint[CAN.fetchQuotes ? 'fetch' : 'manual']}
         autoFocus
       />
       {quote ? (
         <Text size="xs" tone="muted-foreground">
-          {ko.quoteForm.current(ko.quoteSource[quote.source], formatAsOf(quote.asOf))}
+          {ko.quoteForm.current(ko.quoteSource[quote.source], formatQuoteWhen(quote))}
         </Text>
       ) : null}
     </Sheet>

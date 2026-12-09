@@ -16,11 +16,23 @@ export type QuoteResult = {
   instrument: Instrument | null;
 };
 
-/**
- * The only door to market data. Requests carry a ticker symbol or a search
- * term, nothing else. Responses are parsed into domain types here and nowhere else.
- */
-export interface PriceProvider {
+/** Prices for instruments (and, from a source that has one, the USD/KRW pair as a symbol). */
+export interface QuoteClient {
   quote(symbol: string): Promise<QuoteResult>;
+}
+
+/** Instrument search beyond what ships with the app. */
+export interface SearchClient {
   search(query: string): Promise<Instrument[]>;
 }
+
+/** KRW per 1 USD, stored like any quote under USDKRW_SYMBOL. */
+export interface FxClient {
+  usdKrw(): Promise<Quote>;
+}
+
+/**
+ * A source that does both quotes and search. Requests carry a ticker symbol or a search term,
+ * nothing else. Responses are parsed into domain types in the client and nowhere else.
+ */
+export type PriceProvider = QuoteClient & SearchClient;

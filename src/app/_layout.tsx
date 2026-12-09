@@ -66,6 +66,7 @@ export default function RootLayout() {
           <Stack.Screen name="plan" options={modal} />
           <Stack.Screen name="instrument" options={modal} />
           <Stack.Screen name="quote" options={modal} />
+          <Stack.Screen name="prices" options={modal} />
           <Stack.Screen name="holding" options={modal} />
           <Stack.Screen name="settings" options={modal} />
           <Stack.Screen name="backup" options={modal} />

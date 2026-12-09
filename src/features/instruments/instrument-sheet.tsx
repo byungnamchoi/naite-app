@@ -2,9 +2,11 @@ import { Keyboard, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
 import type { Instrument, Quote } from '@/domain/types';
 import type { Resolved } from '@/services/instruments/search';
 import { listingInfo } from '@/services/instruments/search';
+import { quoteClient } from '@/services/prices/clients';
 import { useLedger } from '@/store/ledger';
 import { completePick } from '@/store/instrument-pick';
 import { primeQuote } from '@/store/prices';
@@ -32,10 +34,15 @@ const manualQuote = (i: Instrument, price: number): Quote => ({
   source: 'manual',
 });
 
-type Mode = { at: 'search' } | { at: 'direct' } | { at: 'manual'; failure: Extract<Resolved, { ok: false }> };
+type Mode =
+  | { at: 'search' }
+  | { at: 'direct' }
+  | { at: 'manual'; failure: Extract<Resolved, { ok: false }> }
+  /** A build that fetches nothing: name, code, currency and kind typed in. */
+  | { at: 'new' };
 
 /**
- * Search the bundled listings and the price source, or add a code directly. With `pick` (a
+ * Search the bundled listings (and the remote search, if the build has one), or add one directly. With `pick` (a
  * request from a trade or plan form), choosing a result adds it if needed, hands it back to
  * that form and closes, so the form never has to be left.
  */
@@ -64,27 +71,31 @@ export function InstrumentSheet({ close, pick }: { close: () => void; pick?: str
     close();
   };
 
-  const toDirect = () => setMode({ at: 'direct' });
+  // Without a quote source nothing can confirm a code, so 직접 입력 asks for everything.
+  const toDirect = () => setMode(quoteClient ? { at: 'direct' } : { at: 'new' });
+  const directLabel = CAN.fetchQuotes ? 'fetch' : 'manual';
+  const onManualAdd = (i: Instrument, price: number | null) => {
+    if (pick) return choose(i, price !== null ? manualQuote(i, price) : null);
+    addInstrument(i);
+    if (price !== null) setQuotes([manualQuote(i, price)]);
+    close();
+  };
 
   const body = (() => {
     switch (mode.at) {
+      case 'new':
+        return <ManualInstrumentForm initialCode={query} onAdd={onManualAdd} />;
       case 'manual':
         return (
           <ManualInstrumentForm
-            symbol={mode.failure.symbol}
-            known={mode.failure.known}
-            reason={ko.priceError[mode.failure.reason]}
-            onAdd={(i, price) => {
-              if (pick) return choose(i, price !== null ? manualQuote(i, price) : null);
-              addInstrument(i);
-              if (price !== null) setQuotes([manualQuote(i, price)]);
-              close();
-            }}
+            failure={{ symbol: mode.failure.symbol, known: mode.failure.known, reason: ko.priceError[mode.failure.reason] }}
+            onAdd={onManualAdd}
           />
         );
       case 'direct':
-        return (
+        return quoteClient ? (
           <DirectSymbolForm
+            client={quoteClient}
             initial={query}
             onBack={() => setMode({ at: 'search' })}
             onConfirmed={(i, quote) => {
@@ -95,7 +106,7 @@ export function InstrumentSheet({ close, pick }: { close: () => void; pick?: str
             }}
             onUnconfirmed={(failure) => setMode({ at: 'manual', failure })}
           />
-        );
+        ) : null;
       case 'search':
         return (
           <>
@@ -103,8 +114,8 @@ export function InstrumentSheet({ close, pick }: { close: () => void; pick?: str
               label={ko.instrumentForm.search}
               value={query}
               onChangeText={setQuery}
-              placeholder={ko.instrumentForm.searchPlaceholder}
-              description={ko.instrumentForm.searchHint}
+              placeholder={ko.instrumentForm.searchPlaceholder(CAN)}
+              description={ko.instrumentForm.searchHint(CAN)}
               autoCapitalize="none"
               autoCorrect={false}
               autoFocus
@@ -132,9 +143,9 @@ export function InstrumentSheet({ close, pick }: { close: () => void; pick?: str
                   <Empty
                     icon={Search}
                     title={ko.instrumentForm.noResultsTitle(query.trim())}
-                    description={ko.instrumentForm.noResultsHint}
+                    description={ko.instrumentForm.noResultsHint(CAN)}
                     level={3}>
-                    <Button label={ko.instrumentForm.direct} icon={Keyboard} onPress={toDirect} />
+                    <Button label={ko.instrumentForm.direct[directLabel]} icon={Keyboard} onPress={toDirect} />
                   </Empty>
                 )
               ) : (
@@ -163,12 +174,14 @@ export function InstrumentSheet({ close, pick }: { close: () => void; pick?: str
                       </ListItem>
                     ))}
                   </List>
-                  <Button label={ko.instrumentForm.directMore} variant="ghost" icon={Keyboard} onPress={toDirect} />
+                  <Button label={ko.instrumentForm.directMore[directLabel]} variant="ghost" icon={Keyboard} onPress={toDirect} />
                 </>
               )}
-              <Text size="xs" tone="muted-foreground">
-                {ko.instrumentForm.listingDate(listingInfo.generatedAt)}
-              </Text>
+              {listingInfo ? (
+                <Text size="xs" tone="muted-foreground">
+                  {ko.instrumentForm.listingDate(listingInfo.generatedAt)}
+                </Text>
+              ) : null}
             </Section>
           </>
         );

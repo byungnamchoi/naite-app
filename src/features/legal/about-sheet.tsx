@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { LEGAL_DOCS } from '@/config/legal';
+import { LEGAL, LEGAL_DOCS, SITE_DOCS, siteHref } from '@/config/legal';
 import { ko } from '@/strings/ko';
 import { LinkRow } from '@/ui/link';
 import { List, ListItem } from '@/ui/list';
@@ -18,6 +18,10 @@ const LINKS: { href: Href; title: string }[] = [
   { href: '/licenses', title: ko.licenses.title },
 ];
 
+/** The same notices as published web pages, once the build knows where they are hosted. */
+const site = LEGAL.siteUrl;
+const WEB = site ? SITE_DOCS.map((d) => ({ href: siteHref(site, d), title: ko.legal.titles[d] })) : [];
+
 /** 정보: the notices, the version, and how to reach a person. Opened from 설정. */
 export function AboutSheet({ close }: { close: () => void }) {
   return (
@@ -31,6 +35,18 @@ export function AboutSheet({ close }: { close: () => void }) {
           ))}
         </List>
       </Section>
+      {WEB.length > 0 ? (
+        <Section title={ko.site.viewOnWeb}>
+          <List>
+            {WEB.map((l, i) => (
+              <ListItem key={l.title} divider={i < WEB.length - 1} style={styles.item}>
+                {/* The address under the title says where it goes, and tells it apart from the in-app link above. */}
+                <LinkRow href={l.href as Href} title={l.title} description={l.href.replace(/^https:\/\//, '')} />
+              </ListItem>
+            ))}
+          </List>
+        </Section>
+      ) : null}
       <Section title={ko.about.app}>
         <View style={styles.row}>
           <Text tone="muted-foreground">{ko.about.version}</Text>

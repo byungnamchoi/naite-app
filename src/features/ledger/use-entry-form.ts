@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { CAN } from '@/config/data-sources';
 import { ENTRY_KINDS, isOneOf } from '@/domain/categories';
 import { monthOf, parseISODate } from '@/domain/dates';
 import { defaultInstrument } from '@/domain/instrument-choices';
 import { draftFromPlan } from '@/domain/plans';
 import { usdKrw } from '@/domain/portfolio';
+import { pricesFromTrade } from '@/domain/prices';
 import type { CashEntry, Entry, EntryKind, Favorite, ISODate } from '@/domain/types';
+import { USDKRW_SYMBOL } from '@/domain/types';
 import type { CardSms } from '@/domain/card-sms';
 import { newId } from '@/lib/id';
 import { today, useTaxonomy } from '@/store/derived';
@@ -76,7 +79,16 @@ export function useEntryForm(mode: EntryFormMode) {
   const instruments = useLedger((s) => s.instruments);
   const addEntry = useLedger((s) => s.addEntry);
   const updateEntry = useLedger((s) => s.updateEntry);
+  const quotes = useLedger((s) => s.quotes);
+  const setQuotes = useLedger((s) => s.setQuotes);
   const tax = useTaxonomy();
+  // Where prices are typed, a trade's price (and a dollar trade's rate) can become the current
+  // price, so a regular buyer rarely updates prices separately. On unless the user turns it off.
+  const [usePrice, setUsePrice] = useState(true);
+  const tradePrices = (entry: Entry, stored = useLedger.getState().quotes) =>
+    !CAN.fetchQuotes && entry.kind === 'trade'
+      ? pricesFromTrade(entry, stored, { today: today(), now: new Date(), withRate: !CAN.fetchFx })
+      : [];
 
   const existing = mode.type === 'edit' ? mode.entry : mode.type === 'plan' ? mode.draft : null;
   const [id, setId] = useState(() => existing?.id ?? newId());
@@ -165,8 +177,12 @@ export function useEntryForm(mode: EntryFormMode) {
       setErrors(result.errors);
       return false;
     }
+    const prices = usePrice ? tradePrices(result.entry) : [];
     if (mode.type === 'edit') updateEntry(result.entry);
     else addEntry(result.entry);
+    // A plan's month already recorded is not added again (appendEntry); its price is not used either.
+    const saved = useLedger.getState().entries.some((e) => e === result.entry);
+    if (prices.length > 0 && (mode.type === 'edit' || saved)) setQuotes(prices);
     return true;
   };
 
@@ -184,7 +200,12 @@ export function useEntryForm(mode: EntryFormMode) {
   };
 
   const preview = parse();
+  const offered = 'entry' in preview ? tradePrices(preview.entry, quotes) : [];
   return {
+    /** Shown when the trade would set a price: whether the rate comes along, and the choice. */
+    priceOffer: offered.length > 0 ? { rate: offered.some((q) => q.symbol === USDKRW_SYMBOL) } : null,
+    usePrice,
+    setUsePrice,
     values,
     set,
     errors: submitted ? errors : {},

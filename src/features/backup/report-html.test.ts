@@ -81,10 +81,10 @@ describe('report HTML', () => {
     const footer = footerOf(d);
     expect(footer).toContain('나이테 · © 2026 나이테. All rights reserved. · 나이테는 기록과 계산을 돕는 도구이며');
     // The sample's prices were typed in, and the footer says so.
-    expect(footer).toMatch(/직접 입력 · \d+\/\d+ \d{2}:\d{2} 기준/);
+    expect(footer).toMatch(/직접 입력한 가격 · \d+월 \d+일 기준/);
     const live = { ...d.quotes.VOO, source: 'live' as const, asOf: '2026-12-09T07:00:00.000Z' };
-    expect(footerOf({ ...d, quotes: { ...d.quotes, VOO: live } })).toMatch(/최근 시세 · \d+\/\d+ \d{2}:\d{2} 기준/);
-    expect(footerOf({ ...d, quotes: {} })).toContain('받아 온 시세 없음');
+    expect(footerOf({ ...d, quotes: { ...d.quotes, VOO: live } })).toMatch(/자동으로 받은 가격 · \d+월 \d+일 \d{2}:\d{2} 기준/);
+    expect(footerOf({ ...d, quotes: {} })).toContain('가격 정보 없음');
   });
 
   it('totals match the domain cash flow for the same months', () => {

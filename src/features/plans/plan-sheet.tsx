@@ -2,6 +2,7 @@ import { Trash2 } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
 import { PLAN_KINDS } from '@/domain/categories';
 import { defaultInstrument } from '@/domain/instrument-choices';
 import type { RecurringPlan } from '@/domain/types';
@@ -108,7 +109,7 @@ export function PlanSheet({ existing, close }: { existing: RecurringPlan | null;
         size="lg"
         placeholder="0"
         error={errors.amount}
-        description={values.kind === 'invest' ? ko.planForm.investHint : undefined}
+        description={values.kind === 'invest' ? ko.planForm.investHint[CAN.fetchQuotes ? 'fetch' : 'manual'] : undefined}
       />
       <TagPicker value={values.tagIds} onChange={(ids) => set('tagIds', ids)} />
       <DayOfMonthField label={ko.planForm.day} value={values.day} description={ko.planForm.dayHint} onChange={(d) => set('day', d)} />

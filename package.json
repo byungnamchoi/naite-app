@@ -60,7 +60,10 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "site": "node scripts/build-site.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "eas-build-post-install": "node scripts/check-release.mjs"
   },
   "private": true,
   "overrides": {

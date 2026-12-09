@@ -4,7 +4,7 @@ import type { Instrument } from '@/domain/types';
 import type { SearchOutcome } from '@/services/instruments/search';
 import { isRemoteQuery, popularInstruments, searchInstruments, searchLocal } from '@/services/instruments/search';
 import type { PriceErrorKind } from '@/services/prices/provider';
-import { priceProvider } from '@/store/prices';
+import { searchClient } from '@/services/prices/clients';
 
 const DEBOUNCE_MS = 300;
 
@@ -16,15 +16,16 @@ export type RemoteState = { state: 'idle' } | { state: 'loading' } | { state: 'd
  */
 export function useInstrumentSearch(query: string) {
   const q = query.trim();
-  const remoteEligible = isRemoteQuery(q);
+  const remoteEligible = searchClient !== null && isRemoteQuery(q);
   const local = useMemo((): Instrument[] => (q ? searchLocal(q) : popularInstruments()), [q]);
   const [merged, setMerged] = useState<{ query: string; outcome: SearchOutcome } | null>(null);
 
   useEffect(() => {
-    if (!remoteEligible) return;
+    if (!remoteEligible || !searchClient) return;
+    const client = searchClient;
     let cancelled = false;
     const timer = setTimeout(() => {
-      void searchInstruments(q, priceProvider).then((outcome) => !cancelled && setMerged({ query: q, outcome }));
+      void searchInstruments(q, client).then((outcome) => !cancelled && setMerged({ query: q, outcome }));
     }, DEBOUNCE_MS);
     return () => {
       cancelled = true;

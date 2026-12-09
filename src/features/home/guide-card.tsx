@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Text as RNText } from 'react-native';
 import { AccessibilityInfo, findNodeHandle, Platform, StyleSheet, View } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
 import type { NumberedStep } from '@/domain/onboarding';
 import { GUIDE_STEPS, isNumberedStep, stepNumber } from '@/domain/onboarding';
 import { LIMITS, parseNumberInput } from '@/domain/validate';
@@ -97,7 +98,10 @@ export function GuideCard() {
   };
 
   const numbered = isNumberedStep(step);
-  const copy: Record<NumberedStep, { title: string; body: string }> = ko.guide;
+  const copy: Record<NumberedStep, { title: string; body: string }> = {
+    ...ko.guide,
+    instrument: { ...ko.guide.instrument, body: ko.guide.instrument.body[CAN.fetchQuotes ? 'fetch' : 'manual'] },
+  };
 
   return (
     <Card>

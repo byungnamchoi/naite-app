@@ -42,6 +42,8 @@ type Actions = {
   addInstrument: (instrument: Instrument) => void;
   removeInstrument: (symbol: string) => void;
   setQuotes: (quotes: Quote[]) => void;
+  /** Puts prices back as they were (the undo of a save): a symbol mapped to null had none. */
+  restoreQuotes: (previous: Readonly<Record<string, Quote | null>>) => void;
   updateSettings: (patch: Partial<Omit<Settings, 'projection'>>) => void;
   updateProjection: (patch: Partial<Settings['projection']>) => void;
   loadSample: (today: ISODate) => void;
@@ -121,6 +123,15 @@ export const useLedger = create<LedgerState>()(
         }),
 
       setQuotes: (quotes) => set((s) => ({ quotes: { ...s.quotes, ...Object.fromEntries(quotes.map((q) => [q.symbol, q])) } })),
+      restoreQuotes: (previous) =>
+        set((s) => {
+          const quotes = { ...s.quotes };
+          for (const [symbol, q] of Object.entries(previous)) {
+            if (q) quotes[symbol] = q;
+            else delete quotes[symbol];
+          }
+          return { quotes };
+        }),
 
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       updateProjection: (patch) => set((s) => ({ settings: { ...s.settings, projection: { ...s.settings.projection, ...patch } } })),

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Instrument, Quote } from '@/domain/types';
 import type { Resolved } from '@/services/instruments/search';
 import { resolveSymbol, symbolCandidates } from '@/services/instruments/search';
-import { priceProvider } from '@/store/prices';
+import type { QuoteClient } from '@/services/prices/provider';
 import { ko } from '@/strings/ko';
 import { Button } from '@/ui/button';
 import { Field } from '@/ui/field';
@@ -13,15 +13,17 @@ import { Heading } from '@/ui/heading';
 import { space } from '@/ui/tokens';
 
 /**
- * "직접 입력": a code the search did not find. The price source confirms it;
- * if it cannot, the caller offers manual entry instead.
+ * "코드 직접 입력": a code the search did not find. The price source confirms it;
+ * if it cannot, the caller offers manual entry instead. Only in builds that fetch quotes.
  */
 export function DirectSymbolForm({
+  client,
   initial,
   onBack,
   onConfirmed,
   onUnconfirmed,
 }: {
+  client: QuoteClient;
   initial: string;
   onBack: () => void;
   onConfirmed: (instrument: Instrument, quote: Quote) => void;
@@ -33,7 +35,7 @@ export function DirectSymbolForm({
 
   const submit = async () => {
     setChecking(true);
-    const result = await resolveSymbol(code, priceProvider);
+    const result = await resolveSymbol(code, client);
     setChecking(false);
     if (!result) return setError(ko.instrumentForm.directFormatError);
     if (result.ok) onConfirmed(result.instrument, result.quote);

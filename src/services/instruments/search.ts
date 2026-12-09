@@ -1,13 +1,13 @@
-// Instrument search: the bundled KRX listing and curated US list (offline, any
-// language, web too), merged with the price source's search for Latin text.
+// Instrument search: the bundled KRX listing (when the build ships it) and the curated US list
+// (offline, any language, web too), merged with the remote search for Latin text when there is one.
 
-import listing from '@/assets/data/krx-listing.json';
 import type { Instrument, InstrumentKind, Quote } from '@/domain/types';
 import { parseSymbol } from '@/domain/validate';
-import type { PriceErrorKind, PriceProvider } from '@/services/prices/provider';
+import type { PriceErrorKind, QuoteClient, SearchClient } from '@/services/prices/provider';
 import { PriceError } from '@/services/prices/provider';
 
 import { KR_ALIASES, POPULAR_SYMBOLS, US_POPULAR } from './curated';
+import { KRX_LISTING } from './listing';
 import type { Searchable, SearchIndex } from './match';
 import { buildIndex, matchIndex } from './match';
 
@@ -19,7 +19,7 @@ const MARKETS = new Set(['KS', 'KQ']);
 /** The generated listing is our own build output, but a malformed row is skipped rather than trusted. */
 function krItems(): Searchable[] {
   const out: Searchable[] = [];
-  (listing.items as unknown[]).forEach((row, rank) => {
+  (KRX_LISTING?.items ?? []).forEach((row, rank) => {
     if (!Array.isArray(row)) return;
     const [code, name, market, kind, alias] = row as unknown[];
     if (typeof code !== 'string' || !KR_CODE_RE.test(code) || typeof name !== 'string' || !name) return;
@@ -52,7 +52,10 @@ export function knownInstrument(symbol: string): Instrument | undefined {
   return bySymbol.get(symbol);
 }
 
-export const listingInfo = { generatedAt: listing.generatedAt, count: listing.counts.total, source: listing.source };
+/** The listing's date, size and source, or null when this build does not ship it. */
+export const listingInfo = KRX_LISTING
+  ? { generatedAt: KRX_LISTING.generatedAt, count: KRX_LISTING.counts.total, source: KRX_LISTING.source }
+  : null;
 
 export function popularInstruments(): Instrument[] {
   return POPULAR_SYMBOLS.map(knownInstrument).filter((i): i is Instrument => i !== undefined);
@@ -82,7 +85,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  * Local matches, then the price source's matches that the local data does not
  * already have. A KRX hit from the remote side takes the listing's Korean name.
  */
-export async function searchInstruments(query: string, provider: PriceProvider): Promise<SearchOutcome> {
+export async function searchInstruments(query: string, provider: SearchClient): Promise<SearchOutcome> {
   const local = searchLocal(query);
   if (!isRemoteQuery(query)) return { results: local, remote: 'skipped' };
   try {
@@ -116,7 +119,7 @@ export type Resolved =
  * Confirms a typed code by fetching its price: KOSPI, then KOSDAQ for an
  * unknown six-digit code. Null when the text cannot be a code at all.
  */
-export async function resolveSymbol(input: string, provider: PriceProvider): Promise<Resolved | null> {
+export async function resolveSymbol(input: string, provider: QuoteClient): Promise<Resolved | null> {
   const candidates = symbolCandidates(input);
   if (candidates.length === 0) return null;
   let reason: PriceErrorKind = 'not_found';

@@ -110,6 +110,24 @@ export function formatAsOf(iso: string): string {
   return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
 }
 
+/** "12월 9일", with the year when it is not `now`'s ("2025년 12월 9일"). Takes a date or a timestamp. */
+export function formatMonthDay(iso: string, now: Date = new Date()): string {
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  const d = ymd ? new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3])) : new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const md = `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  return d.getFullYear() === now.getFullYear() ? md : `${d.getFullYear()}년 ${md}`;
+}
+
+/**
+ * When a price or rate is from: the day for one typed in or taken from a trade ("12월 9일"),
+ * the day and time for one fetched, since a market price moves within the day ("12월 9일 15:30").
+ */
+export function formatQuoteWhen(q: { asOf: string; source: 'live' | 'manual' | 'trade' }, now: Date = new Date()): string {
+  const day = formatMonthDay(q.asOf, now);
+  return q.source === 'live' ? `${day} ${formatAsOf(q.asOf).split(' ')[1] ?? ''}`.trim() : day;
+}
+
 /** Keeps digits (and one dot when `decimals`), regrouped for display while typing. */
 export function formatAmountInput(text: string, { decimals = false } = {}): string {
   const cleaned = text.replace(decimals ? /[^\d.]/g : /\D/g, '');

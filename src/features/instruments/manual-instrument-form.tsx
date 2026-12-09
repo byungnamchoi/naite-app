@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { CAN } from '@/config/data-sources';
 import { CURRENCIES, INSTRUMENT_KINDS } from '@/domain/categories';
 import type { Currency, Instrument, InstrumentKind } from '@/domain/types';
 import { LIMITS, parseInstrument, parseNumberInput } from '@/domain/validate';
+import { knownInstrument, symbolCandidates } from '@/services/instruments/search';
 import { ko } from '@/strings/ko';
 import { Alert } from '@/ui/alert';
 import { Button } from '@/ui/button';
@@ -12,50 +14,81 @@ import { Label } from '@/ui/label';
 import { ToggleGroup } from '@/ui/toggle-group';
 import { space } from '@/ui/tokens';
 
+const isKrxSymbol = (symbol: string) => symbol.endsWith('.KS') || symbol.endsWith('.KQ');
+
 /**
- * Adding an instrument the price source could not confirm (offline, web
- * preview, or an unlisted code), with an optional price typed in by hand.
+ * Adding an instrument by hand, with an optional price. Two ways in:
+ * - `failure`: the price source could not confirm a typed code (offline, web preview, an
+ *   unlisted code); the code is fixed and the reason is shown.
+ * - no `failure`: a build that fetches nothing, where 직접 입력 asks for the code too.
  */
 export function ManualInstrumentForm({
-  symbol,
-  known,
-  reason,
+  failure,
+  initialCode = '',
   onAdd,
 }: {
-  symbol: string;
-  /** From the bundled listing when the code is known: name, currency and kind are filled in. */
-  known?: Instrument;
-  reason: string;
+  failure?: { symbol: string; known?: Instrument; reason: string };
+  initialCode?: string;
   onAdd: (instrument: Instrument, price: number | null) => void;
 }) {
+  const fixed = failure?.symbol ?? null;
+  const [code, setCode] = useState(() => (symbolCandidates(initialCode).length > 0 ? initialCode.trim().toUpperCase() : ''));
+  const typed = fixed ?? symbolCandidates(code)[0] ?? null;
+  const known = failure?.known ?? (typed ? knownInstrument(typed) : undefined);
   const [name, setName] = useState(known?.name ?? '');
-  const [currency, setCurrency] = useState<Currency>(known?.currency ?? (symbol.endsWith('.KS') || symbol.endsWith('.KQ') ? 'KRW' : 'USD'));
+  // Follows the code (six digits → 원) until the user picks one.
+  const [currencyChoice, setCurrency] = useState<Currency | null>(known?.currency ?? null);
+  const currency: Currency = currencyChoice ?? (typed && isKrxSymbol(typed) ? 'KRW' : 'USD');
   const [kind, setKind] = useState<InstrumentKind>(known?.kind ?? 'etf');
   const [price, setPrice] = useState('');
-  const [errors, setErrors] = useState<{ name?: string; price?: string }>({});
+  const [errors, setErrors] = useState<{ code?: string; name?: string; price?: string }>({});
   const usd = currency === 'USD';
 
   const add = () => {
-    const instrument = parseInstrument({ symbol, name, currency, kind });
+    const instrument = typed ? parseInstrument({ symbol: typed, name, currency, kind }) : null;
     const value = price.trim() ? parseNumberInput(price, LIMITS.price) : null;
     const next = {
-      name: instrument ? undefined : ko.instrumentForm.nameError,
+      code: typed ? undefined : ko.instrumentForm.directFormatError,
+      name: name.trim() ? undefined : ko.instrumentForm.nameError,
       price: price.trim() && value === null ? ko.entryForm.priceError : undefined,
     };
     setErrors(next);
-    if (instrument && !next.price) onAdd(instrument, value);
+    if (instrument && !next.name && !next.price) onAdd(instrument, value);
   };
 
   return (
     <View style={styles.wrap}>
-      <Alert title={ko.instrumentForm.manualTitle(symbol)} description={`${reason} ${ko.instrumentForm.manualHint}`} live="polite" />
+      {failure ? (
+        <Alert
+          title={ko.instrumentForm.manualTitle(failure.symbol)}
+          description={`${failure.reason} ${ko.instrumentForm.manualHint}`}
+          live="polite"
+        />
+      ) : (
+        <Alert title={ko.instrumentForm.newTitle} description={ko.instrumentForm.newHint} />
+      )}
+      {fixed ? null : (
+        <Field
+          label={ko.instrumentForm.directCode}
+          value={code}
+          onChangeText={(t) => (setCode(t), setErrors((e) => ({ ...e, code: undefined })))}
+          description={ko.instrumentForm.codeHint}
+          error={errors.code}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          // Codes and tickers are Latin letters and digits; start on that keyboard, not Hangul.
+          keyboardType="ascii-capable"
+          autoFocus
+          maxLength={20}
+        />
+      )}
       <Field
         label={ko.instrumentForm.name}
         value={name}
         onChangeText={(t) => (setName(t), setErrors((e) => ({ ...e, name: undefined })))}
         error={errors.name}
         maxLength={60}
-        autoFocus={!known}
+        autoFocus={fixed !== null && !known}
       />
       <View style={styles.block}>
         <Label>{ko.instrumentForm.currency}</Label>
@@ -82,7 +115,7 @@ export function ManualInstrumentForm({
         format={usd ? 'decimal' : 'amount'}
         suffix={usd ? '$' : ko.common.won}
         error={errors.price}
-        description={ko.quoteForm.hint}
+        description={ko.quoteForm.hint[CAN.fetchQuotes ? 'fetch' : 'manual']}
       />
       <Button label={ko.common.add} onPress={add} />
     </View>

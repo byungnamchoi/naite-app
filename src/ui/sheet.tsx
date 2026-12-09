@@ -12,6 +12,7 @@ import { Heading } from './heading';
 import { Text } from './text';
 import { ToastHost } from './toast';
 import { MAX_CONTENT_WIDTH, space } from './tokens';
+import { KEEP_WORDS } from './typography';
 import { useColors } from './use-theme';
 
 /** The screen under a closing modal becomes focusable a few frames later; retry briefly. */
@@ -21,7 +22,48 @@ function returnFocus(el: HTMLElement, attempts = 10) {
   if (document.activeElement !== el) setTimeout(() => returnFocus(el, attempts - 1), 50);
 }
 
-/** Web only: move focus into the dialog, close on Escape, hand focus back on close. */
+const TABBABLE = 'a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]';
+
+/** What Tab visits inside `root`, in order: focusable, shown, and not hidden from assistive tech. */
+function tabbables(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+    (el) => el.tabIndex >= 0 && el.getClientRects().length > 0 && !el.closest('[aria-hidden="true"],[inert]'),
+  );
+}
+
+/** The modal dialog that owns the keyboard: the last one in the page (a sheet opened over another, or a popup over a sheet). */
+function topDialog(): Element | null {
+  const all = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+  return all[all.length - 1] ?? null;
+}
+
+/**
+ * Keeps Tab and Shift+Tab inside the dialog: past the last control back to the first, and the
+ * other way. Only the top dialog does this, so a sheet over a sheet, or a popup (which traps
+ * its own focus), keeps the keyboard. Focus that has strayed outside comes back in.
+ */
+function trapTab(e: KeyboardEvent, dialog: HTMLElement) {
+  if (topDialog() !== dialog) return;
+  const items = tabbables(dialog);
+  const active = document.activeElement as HTMLElement | null;
+  if (items.length === 0) return e.preventDefault();
+  const at = active ? items.indexOf(active) : -1;
+  const inside = !!active && dialog.contains(active);
+  const to = !inside
+    ? e.shiftKey
+      ? items.at(-1)
+      : items[0]
+    : e.shiftKey && at <= 0
+      ? items.at(-1)
+      : !e.shiftKey && at === items.length - 1
+        ? items[0]
+        : null;
+  if (!to) return;
+  e.preventDefault();
+  to.focus();
+}
+
+/** Web only: move focus into the dialog, keep Tab inside it, close on Escape, hand focus back on close. */
 function useDialogFocus(onClose: () => void) {
   const headingRef = useRef<ComponentRef<typeof RNText>>(null);
   const dialogRef = useRef<ComponentRef<typeof View>>(null);
@@ -38,6 +80,7 @@ function useDialogFocus(onClose: () => void) {
     // Skipped while an IME (Korean input) is composing, where Escape cancels the composition,
     // and when focus is in another dialog (a sheet or popup opened above this one closes first).
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' && dialog) return trapTab(e, dialog);
       if (e.key !== 'Escape' || e.isComposing) return;
       const active = document.activeElement;
       if (active && active !== document.body && dialog && !dialog.contains(active)) return;
@@ -97,10 +140,15 @@ export function Sheet({
       <View ref={dialogRef} role="dialog" aria-modal aria-labelledby={id} style={styles.fill}>
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <View style={styles.titles}>
-            <Heading level={1} size="lg" nativeID={id} ref={headingRef} {...{ tabIndex: -1 }}>
+            {/* Korean wraps between words (keep-all / hangul-word), never inside one, at any text size. */}
+            <Heading level={1} size="lg" nativeID={id} ref={headingRef} {...KEEP_WORDS} {...{ tabIndex: -1 }}>
               {title}
             </Heading>
-            {description ? <Text tone="muted-foreground">{description}</Text> : null}
+            {description ? (
+              <Text tone="muted-foreground" {...KEEP_WORDS}>
+                {description}
+              </Text>
+            ) : null}
           </View>
           <Button label={ko.common.close} size="icon" variant="ghost" icon={X} onPress={onClose} />
         </View>

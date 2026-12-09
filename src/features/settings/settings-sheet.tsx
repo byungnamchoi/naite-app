@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 
 import { LIMITS, parseNumberInput } from '@/domain/validate';
+import { appSourceFacts } from '@/features/legal/env';
 import { formatAmountInput } from '@/lib/format';
 import { isEncryptedAtRest } from '@/services/storage';
 import { today } from '@/store/derived';
@@ -97,7 +98,7 @@ export function SettingsSheet({ close }: { close: () => void }) {
         <Text tone="muted-foreground">{isEncryptedAtRest ? ko.settings.encrypted : ko.settings.notEncryptedWeb}</Text>
         <Alert
           icon={ShieldCheck}
-          description={ko.settings.about}
+          description={ko.settings.about(appSourceFacts())}
           action={<TextLink href="/legal/privacy" label={ko.legal.titles.privacy} />}
         />
       </Section>
