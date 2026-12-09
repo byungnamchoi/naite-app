@@ -27,7 +27,7 @@ import { newId } from '@/lib/id';
 import { keepCopyBeforeMigration, ledgerStorage, removeLedgerCopies } from '@/services/storage';
 import { ko } from '@/strings/ko';
 
-const STORE_NAME = 'naite-ledger';
+export const STORE_NAME = 'naite-ledger';
 const NAMES = ko.builtinCategory;
 
 type Actions = {
@@ -47,6 +47,8 @@ type Actions = {
   loadSample: (today: ISODate) => void;
   /** Empties the ledger (keeping the app lock choice) and deletes the backup copies beside it. */
   clearAll: () => void;
+  /** Puts a whole validated ledger in place at once (불러오기 and its undo). */
+  replaceAll: (data: LedgerData) => void;
 
   // Names arrive validated by parseName at the form.
   addCategory: (kind: CategoryKind, name: string) => CategoryId;
@@ -72,6 +74,19 @@ type Runtime = {
 };
 
 export type LedgerState = LedgerData & Runtime & Actions;
+
+/** What is persisted: the ledger without the actions and runtime flags. */
+export const ledgerData = (s: LedgerData): LedgerData => ({
+  entries: s.entries,
+  plans: s.plans,
+  instruments: s.instruments,
+  quotes: s.quotes,
+  settings: s.settings,
+  categories: s.categories,
+  tags: s.tags,
+  favorites: s.favorites,
+  lastUsed: s.lastUsed,
+});
 
 export const useLedger = create<LedgerState>()(
   persist(
@@ -124,6 +139,7 @@ export const useLedger = create<LedgerState>()(
         // Everything means the old-format backup and any set-aside copy too.
         void removeLedgerCopies(STORE_NAME);
       },
+      replaceAll: (data) => set({ ...data, droppedOnLoad: 0 }),
 
       addCategory: (kind, name) => {
         const id = newId() as CategoryId;
@@ -167,17 +183,7 @@ export const useLedger = create<LedgerState>()(
       name: STORE_NAME,
       version: LEDGER_VERSION,
       storage: createJSONStorage(() => ledgerStorage),
-      partialize: (s): LedgerData => ({
-        entries: s.entries,
-        plans: s.plans,
-        instruments: s.instruments,
-        quotes: s.quotes,
-        settings: s.settings,
-        categories: s.categories,
-        tags: s.tags,
-        favorites: s.favorites,
-        lastUsed: s.lastUsed,
-      }),
+      partialize: (s): LedgerData => ledgerData(s),
       // An older blob: keep a copy of it as stored, then upgrade it step by step
       // (src/domain/migrate.ts). `merge` below validates the result.
       migrate: async (persisted, version) => {

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './text';
 import { space, TOUCH } from './tokens';
 import { useColors } from './use-theme';
+import { KEEP_WORDS } from './typography';
 
 /** shadcn Switch with its label. The whole row is the 44pt target; role="switch" + aria-checked. */
 export function Switch({
@@ -32,7 +33,7 @@ export function Switch({
       <View style={styles.text}>
         <Text weight="medium">{label}</Text>
         {description ? (
-          <Text tone="muted-foreground" size="xs">
+          <Text tone="muted-foreground" size="xs" {...KEEP_WORDS}>
             {description}
           </Text>
         ) : null}

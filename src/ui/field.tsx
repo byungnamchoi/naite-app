@@ -10,6 +10,7 @@ import { Label } from './label';
 import { Text } from './text';
 import { radius, space, text, TOUCH } from './tokens';
 import { useColors } from './use-theme';
+import { KEEP_WORDS } from './typography';
 
 type Props = Omit<TextInputProps, 'style' | 'onChangeText' | 'value'> & {
   label: string;
@@ -98,7 +99,8 @@ export const Field = forwardRef<ComponentRef<typeof TextInput>, Props>(function 
           tone="muted-foreground"
           aria-live={descriptionLive ? 'polite' : undefined}
           // A live region stays mounted while empty; on native an empty Text still takes a line.
-          style={description ? undefined : styles.empty}>
+          lineBreakStrategyIOS={KEEP_WORDS.lineBreakStrategyIOS}
+          style={description ? KEEP_WORDS.style : styles.empty}>
           {description ?? ''}
         </Text>
       ) : null}

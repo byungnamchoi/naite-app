@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Database, Info, Lock, ShieldCheck, Tags, Trash2 } from 'lucide-react-native';
+import { Archive, Database, Info, Lock, ShieldCheck, Tags, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 
@@ -107,6 +107,13 @@ export function SettingsSheet({ close }: { close: () => void }) {
       </Section>
       <Separator />
       <Section title={ko.settings.data} level={2}>
+        <Button
+          label={ko.settings.backup}
+          icon={Archive}
+          variant="outline"
+          hint={ko.settings.backupHint}
+          onPress={() => router.push('/backup')}
+        />
         <Button label={ko.settings.loadSample} icon={Database} variant="outline" onPress={onSample} />
         <Button label={ko.settings.clearAll} icon={Trash2} variant="destructive" onPress={onClear} />
       </Section>

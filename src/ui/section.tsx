@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Heading } from './heading';
 import { Text } from './text';
 import { space } from './tokens';
+import { KEEP_WORDS } from './typography';
 
 /** A titled region (<section aria-labelledby> on web) for content that is not a Card. */
 export function Section({
@@ -28,7 +29,11 @@ export function Section({
           <Heading level={level} nativeID={id} size={level === 2 ? 'lg' : 'base'}>
             {title}
           </Heading>
-          {description ? <Text tone="muted-foreground">{description}</Text> : null}
+          {description ? (
+            <Text tone="muted-foreground" {...KEEP_WORDS}>
+              {description}
+            </Text>
+          ) : null}
         </View>
         {action}
       </View>

@@ -6,15 +6,19 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { LockGate } from '@/features/security/lock-gate';
+import { clearLeftovers } from '@/services/files';
 import { useLedger } from '@/store/ledger';
 import { useGuide } from '@/store/onboarding';
 import { startFocusMemory } from '@/ui/focus-memory';
+import { Loader } from '@/ui/loader';
 import { useReduceMotion } from '@/ui/use-reduce-motion';
 import { useTheme } from '@/ui/use-theme';
 import { useWebCssVariables } from '@/ui/use-web-css-variables';
 
 SplashScreen.preventAutoHideAsync();
 startFocusMemory();
+// Export files a crash kept from being deleted after sharing.
+clearLeftovers();
 
 export default function RootLayout() {
   // The ledger (with the lock setting) and the first-run guide's step: both decide the first frame.
@@ -29,8 +33,10 @@ export default function RootLayout() {
     if (hydrated) SplashScreen.hideAsync();
   }, [hydrated]);
 
-  // The splash stays up until both have loaded, so an existing user never sees the guide flash.
-  if (!hydrated) return null;
+  // The native splash (the same mark) stays up until both have loaded, so an existing user never
+  // sees the guide flash. Where there is no native splash (web), the loader stands in, and only
+  // if loading is still going after a moment.
+  if (!hydrated) return <Loader fill />;
 
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -62,6 +68,7 @@ export default function RootLayout() {
           <Stack.Screen name="quote" options={modal} />
           <Stack.Screen name="holding" options={modal} />
           <Stack.Screen name="settings" options={modal} />
+          <Stack.Screen name="backup" options={modal} />
           <Stack.Screen name="manage" options={modal} />
           <Stack.Screen name="about" options={modal} />
           <Stack.Screen name="contact" options={modal} />

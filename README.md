@@ -38,10 +38,10 @@ src/
   domain/         순수 TypeScript. React/Expo import 금지 (eslint가 막음)
   store/          zustand 스토어(ledger, prices, lock)와 파생 훅
   services/       바깥 세계: 시세(PriceProvider), 종목 검색(instruments), 저장소(암호화), 생체 인증
-  features/       화면 단위 조각(home, ledger, taxonomy, invest, future, plans, instruments, glossary, legal, charts, security, settings, navigation)
+  features/       화면 단위 조각(home, ledger, taxonomy, invest, future, plans, instruments, glossary, legal, charts, security, settings, navigation, backup)
   ui/             shadcn 이름을 딴 프리미티브와 디자인 토큰
   strings/ko.ts   모든 한국어 문구
-  lib/            포맷터, id, ASCII JSON, 저작권 연도·문의 메일 링크(legal.ts), 라이선스 목록 정리(licenses.ts)
+  lib/            포맷터, id, ASCII JSON, 저작권 연도·문의 메일 링크(legal.ts), 라이선스 목록 정리(licenses.ts), 나이테 마크 도형(naite-mark.ts)
 ```
 
 ### 데이터 모델 (`src/domain/types.ts`)
@@ -107,7 +107,7 @@ src/
 
 ## 보안/개인정보
 
-- 저장 위치: 기록 전체는 기기 앱 샌드박스의 AsyncStorage에 하나의 블롭으로 저장됩니다. iOS/Android에서는 AES-256-GCM(expo-crypto)으로 암호화하고, 키는 expo-secure-store(iOS 키체인 `WHEN_UNLOCKED`)에 둡니다. 웹 미리보기는 브라우저 localStorage에 암호화 없이 저장하며 설정 화면에 그렇게 표시합니다. 네이티브에서 암호화되지 않았거나 풀 수 없는 블롭은 믿지 않고 `<키>.unreadable.<시각>`으로 옮겨 둔 뒤 빈 상태로 시작합니다(다음 저장이 원본을 덮어쓰지 않도록). 설정의 "모든 데이터 삭제"는 원장과 함께 이 사본들과 `naite-ledger.v1.backup`도 지웁니다(`removeLedgerCopies`). 앱 잠금 설정은 남깁니다.
+- 저장 위치: 기록 전체는 기기 앱 샌드박스의 AsyncStorage에 하나의 블롭으로 저장됩니다. iOS/Android에서는 AES-256-GCM(expo-crypto)으로 암호화하고, 키는 expo-secure-store(iOS 키체인 `WHEN_UNLOCKED`)에 둡니다. 웹 미리보기는 브라우저 localStorage에 암호화 없이 저장하며 설정 화면에 그렇게 표시합니다. 네이티브에서 암호화되지 않았거나 풀 수 없는 블롭은 믿지 않고 `<키>.unreadable.<시각>`으로 옮겨 둔 뒤 빈 상태로 시작합니다(다음 저장이 원본을 덮어쓰지 않도록). 설정의 "모든 데이터 삭제"는 원장과 함께 이 사본들, `naite-ledger.v1.backup`, 불러오기 전에 둔 사본 `naite-ledger.before-restore`도 지웁니다(`removeLedgerCopies`, `naite-ledger.` 접두어 전부). 앱 잠금 설정, 첫 실행 안내 상태(`naite-onboarding`), 마지막 백업 시각(`naite-backup`, 시각 하나)은 남깁니다.
 - 기기 밖으로 나가는 것: 시세 요청의 종목 코드뿐입니다(`https://query1.finance.yahoo.com/v8/finance/chart/<코드>`). 종목 검색창에 영문/숫자를 입력하면 그 검색어도 Yahoo 검색으로 갑니다. 한글이 들어간 검색어는 기기 밖으로 나가지 않습니다(기기 안 목록에서만 찾음). 금액, 수량, 기록 id, 기기 정보는 보내지 않고 쿠키도 보내지 않습니다(`credentials: 'omit'`). 광고, 분석, 추적 SDK는 없습니다.
 - 네트워크: HTTPS만 허용(코드에서 확인, app.json에 ATS/평문 예외 없음. 생성되는 네이티브 프로젝트는 Expo SDK 58 템플릿 기본값을 따릅니다: iOS `NSAllowsArbitraryLoads=false` + 개발 서버용 `NSAllowsLocalNetworking=true`, Android는 debug 변형에만 평문 허용), 8초 타임아웃, 응답 크기 제한, 모든 응답을 `PriceProvider` 경계에서 검증합니다. 요청한 코드와 다른 심볼, 원화/달러가 아닌 통화, 유한하지 않거나 0 이하이거나 범위를 벗어난 가격, 이상한 시각은 버리고, 이름 문자열은 제어 문자를 지운 뒤 60자로 자릅니다. 원격 문자열은 텍스트로만 그립니다.
 - 입력: 모든 숫자는 폼 경계(`entry-form-model`, `plan-form-model`, `validate.ts`)에서 파싱하고 범위를 확인합니다. NaN, 음수, 비정상적으로 큰 값은 원장에 들어가지 않습니다.
@@ -115,7 +115,59 @@ src/
 - 앱 잠금: 설정에서 켜면 콜드 스타트와 백그라운드 복귀 때 Face ID/Touch ID/기기 암호를 요구합니다. 상태는 `disabled / locked / authenticating / unlocked` 상태 기계(`src/domain/lock.ts`)입니다. 웹에서는 숨깁니다.
 - 앱 전환기 화면: 앱이 비활성이 되면 내용을 가리고(`PrivacyCover`), iOS는 `expo-screen-capture`의 앱 전환기 보호도 켭니다. 홈의 "금액 숨기기"는 모든 금액을 가립니다.
 - 권한: 생체 인증만 씁니다. Android `allowBackup: false`, 불필요한 권한은 `blockedPermissions`로 막았습니다.
-- 알려진 한계: 시세 출처는 비공식 Yahoo 경로라 언제든 막히거나 바뀔 수 있습니다(실패하면 마지막 가격이나 직접 입력한 가격을 날짜와 함께 보여 줌). 웹 미리보기는 CORS 때문에 시세를 새로 받지 못합니다. 루팅/탈옥 기기, 기기 백업에서의 보호는 OS에 맡깁니다. 백업/내보내기 기능이 없어 기기를 잃으면 기록도 사라집니다. `npm audit`: high/critical 0건, moderate 3건(빌드 도구의 `minimatch` 경유, 앱 번들에는 포함되지 않음).
+- 알려진 한계: 시세 출처는 비공식 Yahoo 경로라 언제든 막히거나 바뀔 수 있습니다(실패하면 마지막 가격이나 직접 입력한 가격을 날짜와 함께 보여 줌). 웹 미리보기는 CORS 때문에 시세를 새로 받지 못합니다. 루팅/탈옥 기기, 기기 백업에서의 보호는 OS에 맡깁니다. 백업 파일을 만들어 두지 않았다면 기기를 잃을 때 기록도 사라집니다. `npm audit`: high/critical 0건, moderate 3건(빌드 도구의 `minimatch` 경유, 앱 번들에는 포함되지 않음).
+
+## 백업·내보내기
+
+설정 → "백업·내보내기"(`/backup`, `src/features/backup/`). 위에서부터 마지막 백업 날짜(없으면 하나 만들어 두라는 안내), 백업 파일 만들기, 불러오기, 내보내기(CSV, PDF)입니다. 파일을 내보내거나 불러오기 전에는 앱 잠금이 켜져 있으면 본인 확인을 다시 하고(`confirmOwner`), 암호 없는 백업·CSV·PDF는 "누구나 열어 볼 수 있다"는 확인을 한 번 거칩니다.
+
+### 백업 파일 형식 (`src/domain/backup.ts`)
+
+`naite-backup-2026-12-09.json` 하나에 앱이 저장하는 모든 것(기록, 계획, 종목, 시세, 설정, 분류, 태그, 즐겨찾기, 마지막 선택)이 들어갑니다. UTF-8 JSON, 두 칸 들여쓰기입니다.
+
+```jsonc
+// 암호 없음
+{ "format": "naite-backup", "formatVersion": 1, "appVersion": "1.0.0", "createdAt": "2026-12-09T01:28:00.000Z",
+  "encrypted": false, "ledgerVersion": 2, "data": { /* LedgerData */ } }
+// 암호 있음
+{ "format": "naite-backup", "formatVersion": 1, "appVersion": "1.0.0", "createdAt": "…",
+  "encrypted": true,
+  "encryption": { "cipher": "AES-256-GCM", "kdf": "PBKDF2-HMAC-SHA256", "iterations": 600000,
+                  "salt": "<16바이트 base64>", "nonce": "<12바이트 base64>", "check": "<32바이트 base64>" },
+  "ciphertext": "<base64: AES-256-GCM({ ledgerVersion, data }) + 16바이트 태그>" }
+```
+
+- 버전 두 개: `formatVersion`은 봉투(위 모양)의 버전, `ledgerVersion`은 `data`의 스키마 버전(`LEDGER_VERSION`)입니다. 앱보다 새 `formatVersion`이나 `ledgerVersion`은 "새 버전 앱에서 만든 파일"로 거절합니다.
+- 암호화: NFC로 맞춘 암호에서 PBKDF2-HMAC-SHA256(소금 16바이트, 600,000번)으로 32바이트 마스터 키를 만들고, HMAC-SHA256으로 AES 키와 암호 확인값(`check`)을 따로 뽑습니다. 본문은 AES-256-GCM(nonce 12바이트, 태그 16바이트)으로 잠그고 머리글 전체를 추가 인증 데이터로 넣어, 머리글을 한 글자만 바꿔도 열리지 않습니다. `check`가 다르면 "암호가 틀렸어요", 맞는데 태그가 안 맞거나 내용이 깨졌으면 "파일이 손상됐어요"로 나눠 알립니다. 반복 횟수는 파일에 적히므로 나중에 올려도 예전 파일을 읽습니다(읽을 때는 100,000–5,000,000만 받음, 조작된 파일이 앱을 멈추지 않게).
+- 암호: 8자 이상, 두 번 입력, 강도는 글자로("너무 짧아요", "약해요…", "괜찮아요…", "튼튼해요") 알려 줍니다. 잊으면 되찾을 수 없다고 만들기 전에 알립니다. 암호는 화면 상태에만 있다가 파일을 만들면 지우고, 어디에도 저장하거나 기록하지 않습니다.
+- 암호화 구현: PBKDF2는 `src/domain/pbkdf2.ts`(순수 TS, RFC 7914 벡터와 WebCrypto 결과로 테스트), AES-GCM과 난수는 expo-crypto(`src/services/backup-crypto.ts`), 웹은 WebCrypto의 PBKDF2를 씁니다. expo-crypto에 PBKDF2가 없어서 네이티브는 순수 TS로 돌리며, iPhone 17e 시뮬레이터에서 600,000번에 약 9.8초 걸립니다. 그동안 4,096번마다 화면에 양보하고 진행 막대(`Progress`)로 알립니다. 웹은 약 0.07초입니다.
+
+### 불러오기
+
+1. 파일 고르기(`expo-document-picker`, 50MB 넘으면 거절) → `readBackup`이 형식을 알아보고 문제를 종류별로(손상, 나이테 파일 아님, 새 버전, 너무 큼, 암호 틀림) 나눕니다.
+2. 암호가 걸렸으면 암호를 묻습니다. 틀리면 입력칸 오류로 알리고 아무것도 바꾸지 않습니다.
+3. `restoreData`: 오래된 `ledgerVersion`은 `migrateLedger`로 올리고, 앱이 저장소를 읽을 때와 같은 `parseLedgerData`로 검증합니다. 잘못된 행은 버리고 개수를 미리보기에 보여 줍니다.
+4. 미리보기: 파일 이름, 만든 날, 앱 버전, 기록 수(수입·지출·투자), 기간, 종목·계획·분류·태그·즐겨찾기 수. 아무것도 바뀌지 않은 상태입니다.
+5. 방법 고르기: **전체 바꾸기**(기본값, 이 기기의 앱 잠금 설정만 남기고 파일 내용으로) 또는 **합치기**(`mergeLedgers`: id 기준으로 없는 것만 더함, 같은 id는 똑같으면 건너뛰고 다르면 이 기기 것을 남김, 같은 이름의 분류·태그는 같은 것으로 보고 참조를 이 기기 id로 바꿈, 정기 계획 기록은 계획·달마다 하나만, 시세는 더 새 것, 설정은 그대로). 같은 파일을 두 번 합쳐도 늘어나지 않습니다. 화면에 "새 기록 N건을 더하고, 이미 있는 M건은 건너뛰어요"처럼 미리 알려 줍니다.
+6. 적용: 먼저 지금 상태를 같은 형식의 문서로 `naite-ledger.before-restore`에 씁니다(네이티브는 원장과 같이 암호화). 이 쓰기가 실패하면 아무것도 바꾸지 않습니다. 그다음 스토어를 한 번에 바꿉니다(`replaceAll`). 끝나면 "방금 불러오기 되돌리기" 버튼과 되돌리기 알림이 나오고, 되돌리면 사본을 지웁니다. 다음 불러오기 때는 새 사본으로 바뀝니다.
+
+### 내보내기
+
+- 파일 이름: `naite-backup-2026-12-09.json`, `naite-기록-2026-01_2026-12.csv`(달 단위가 아니면 `2026-01-05_2026-03-20`), `naite-보유종목-2026-12-09.csv`, `naite-리포트-2026.pdf` / `naite-리포트-2026-12.pdf`(`ko.backup.files`).
+- CSV(`src/domain/csv.ts`): UTF-8 BOM(엑셀이 한글을 깨뜨리지 않게), CRLF, RFC 4180 따옴표. `= + - @`, 탭, CR로 시작하는 칸은 앞에 `'`를 붙여 수식으로 실행되지 않게 합니다(숫자 칸은 그대로 숫자). 날짜는 `YYYY-MM-DD`, 금액은 쉼표 없는 정수 원, 수량은 소수 8자리까지입니다. 기록 파일은 기간(전체, 올해, 직접 고르기: `DateField` 두 개), 보유 종목 파일은 지금 기준입니다. 열 이름은 `ko.csv`.
+- PDF 리포트(`src/features/backup/report-html.ts`): 한 달 또는 한 해. 표지, 현금 흐름(합계, 분류별 수입·지출), 보유 종목(평가 손익은 "수익 +…"/"손실 −…" 글자로), 순자산, 기록 목록. 시맨틱 HTML(`lang="ko"`, `caption`, `th scope`)과 인쇄 CSS 한 문서이고, 사용자 글자는 모두 `esc`를 거칩니다. 바깥 자원은 없고, 문서의 CSP(`default-src 'none'`)가 어떤 요청도 막습니다.
+  - 쪽마다 아래에 브랜드, 저작권, 투자 안내 한 줄, 시세 시각이 들어갑니다. iOS 인쇄 엔진(expo-print 뒤의 WebKit)은 표 머리/꼬리, `position: fixed`, `@page` 여백 상자를 쪽마다 되풀이하지 않아서(시뮬레이터에서 확인), 문서 끝의 짧은 스크립트가 내용을 재 가며 A4 쪽(`.sheet`)에 나눠 담고 쪽마다 꼬리말을 붙입니다. 표는 행 사이에서 나뉘고 다음 쪽에 제목("(이어서)")과 머리 행을 다시 붙이며, 제목이 쪽 끝에 홀로 남지 않습니다. CSP는 이 스크립트 하나만 해시로 허용합니다. 스크립트가 없으면 위에서 아래로 읽히고 꼬리말은 끝에 한 번 나옵니다.
+  - 배율: 브라우저는 A4를 1인치 96px로, iOS WebKit은 A4 폭을 744 CSS px로(0.8배 축소) 인쇄합니다. iOS에서는 `zoom: 0.9375`(`PRINT_ZOOM`)로 밀리미터가 맞게 나옵니다.
+  - 네이티브는 `expo-print`의 `printToFileAsync`(A4 595×842pt)로 만들고, 웹은 숨긴 iframe에서 브라우저 인쇄 창을 엽니다("PDF로 저장" 선택).
+- 공유: 네이티브는 캐시의 `naite-out/`에 파일을 쓰고 `expo-sharing`으로 공유 화면을 연 뒤, 닫히면 바로 지웁니다. 앱이 도중에 꺼져 남은 파일(`naite-out`, 문서 선택기와 인쇄가 만든 `DocumentPicker`, `Print`)은 다음 실행 때 지웁니다(`clearLeftovers`). 웹은 다운로드입니다.
+- 마지막 백업: 백업 파일을 내보내면 그 시각을 `naite-backup`에 따로 저장하고(기록 없이 시각 하나), 화면 맨 위에 보여 줍니다. 한 번도 없으면 하나 만들어 두라고 부드럽게 권합니다.
+
+### 형식 버전 올리기
+
+- `data`의 모양이 바뀌면 백업 형식은 그대로 두고 `LEDGER_VERSION`과 `migrateLedger`만 올립니다. 예전 백업은 불러올 때 같은 이전 코드를 거칩니다.
+- 봉투(머리글, 암호화 방식)가 바뀌면 `BACKUP_FORMAT_VERSION`을 올리고, `readBackup`에 예전 버전을 읽는 갈래를 남깁니다(예전 파일은 계속 열려야 함). `KEY_INFO`/`CHECK_INFO`의 `v1` 문자열과 `headerBytes`의 필드 순서는 버전마다 고정입니다.
+- 반복 횟수만 올릴 때는 `BACKUP_KDF_ITERATIONS`만 바꿉니다(파일에 적히므로 버전 그대로). 읽기 상한 `ITERATIONS_RANGE.max`보다 작아야 합니다.
+- 테스트: `src/domain/backup.test.ts`(왕복, 틀린 암호와 손상 구분, 머리글 변조, 새 버전 거절, 합치기 두 번), `pbkdf2.test.ts`, `csv.test.ts`, `src/features/backup/report-html.test.ts`.
 
 ## 접근성/마크업 규칙
 
@@ -123,7 +175,7 @@ src/
 
 | 쓰려는 것   | 프리미티브                                | 웹 출력 / 네이티브                                                                                                                                                                                                                                                                                             |
 | ----------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 탭 화면     | `Screen`                                  | `<main>` + 화면당 `<h1>` 하나. `footer`를 주면 `<main>` 밖의 `<footer>`(contentinfo, 홈에만)                                                                                                                                                                                                                   |
+| 탭 화면     | `Screen`, `ListScreen`                    | `<main>` + 화면당 `<h1>` 하나, 그 뒤 `<main>` 밖의 `<footer>`(contentinfo, `PageFooter`). 탭 화면의 기본값이고 시트·탭 밖 화면은 `footer={false}`. `ListScreen`은 목록의 꼬리로 붙여 함께 스크롤                                                                                                               |
 | 링크        | `TextLink`, `LinkRow`                     | `<a href>`(경로, https, mailto). 밑줄, 44pt. 바깥 주소는 새 탭(`rel="noopener"`)                                                                                                                                                                                                                               |
 | 긴 글       | `Paragraph`, `BulletList`                 | `<div>` 문단 / `<ul>`, 글자 선택 가능                                                                                                                                                                                                                                                                          |
 | 모달 시트   | `Sheet`                                   | `role="dialog"` `aria-modal`, 제목 `<h1>`, 열면 포커스 이동, Esc로 닫기, 닫으면 연 버튼으로 포커스 복귀                                                                                                                                                                                                        |
@@ -142,6 +194,7 @@ src/
 | 손익        | `Delta`                                   | 화살표 + 부호 + 색, 이름은 "수익, 120,000원, 3.2퍼센트"                                                                                                                                                                                                                                                        |
 | 차트        | `features/charts/*`                       | `role="img"` + 요약 이름, 같은 숫자를 표/목록으로도 제공                                                                                                                                                                                                                                                       |
 | 안내        | `Alert`                                   | `role="status"`(polite) 또는 `role="alert"`                                                                                                                                                                                                                                                                    |
+| 진행        | `Progress`                                | `role="progressbar"` + `aria-valuenow/min/max`, 이름은 하는 일("암호로 잠그는 중이에요…"). 글자로도 같은 내용을 알림                                                                                                                                                                                           |
 
 규칙
 
@@ -160,7 +213,7 @@ src/
 
 ## 법적 고지
 
-홈 맨 아래 `<footer>`에 저작권 표시, 투자 안내 한 줄, 문의·이용약관·개인정보 처리방침·투자 유의사항 링크가 있습니다. 설정 → "정보"에서 모든 안내 문서, 오픈소스 라이선스, 앱 버전, 문의 방법을 봅니다.
+모든 탭 화면(홈, 기록, 투자, 미래) 맨 아래 `<footer>`(`PageFooter`, `Screen`/`ListScreen`이 기본으로 붙임)에 저작권 표시, 투자 안내 한 줄, 문의·이용약관·개인정보 처리방침·투자 유의사항 링크가 있습니다. 설정 → "정보"에서 모든 안내 문서, 오픈소스 라이선스, 앱 버전, 문의 방법을 봅니다.
 
 > 이 안내 문서들은 앱이 실제로 하는 일을 코드에서 확인해 쓴 초안이며, 변호사나 법률 전문가의 검토를 받지 않았습니다. 앱을 배포하기 전에 전문가 검토를 받으세요.
 
@@ -200,6 +253,29 @@ src/
 
 나중에 NativeWind + react-native-reusables로 옮기기 쉽게 만들었습니다. 토큰 이름이 같으니 `tokens.ts`가 그대로 CSS 변수가 되고, 프리미티브의 props와 variant 이름이 reusables와 같아서 화면 코드는 거의 바꾸지 않아도 됩니다.
 
+## 나이테 마크
+
+톱으로 자른 통나무 단면처럼, 고르지 않은 선 나이테 몇 겹과 한쪽으로 치우친 수심(가운데 점), 조금 더 굵은 바깥 껍질로 된 표시입니다. 숫자나 갈라진 틈은 없습니다.
+
+- 도형: `src/lib/naite-mark.ts`의 `markGeometry(size, { detail, margin })` 하나가 크기에 맞춘 나이테 경로(`d`, 점 목록, 둘레, 선 굵기)와 수심 위치를 돌려줍니다. 순수 TypeScript이고 import가 없어 앱과 Node 스크립트가 같은 파일을 씁니다. 200단위 그림 안의 반지름(`WOOD`), 수심의 치우침(`PITH`), 각도마다 다른 흔들림(사인 네 개의 합, 바깥 겹일수록 큼)으로 만들며, 껍질 선까지 포함한 영역을 여백 안에 맞춰 잘리지 않습니다.
+  - `full`: 여덟 겹, 가는 선. `compact`: 한 겹 건너 네 겹, 굵은 선(48px에서도 겹이 구분됨). 상자 크기 96 미만이면 `compact`가 기본입니다. 선 굵기는 그려지는 마크 크기를 따르고(여백을 키우면 마크가 작아질 뿐 굵어지지 않음) 1px 아래로 내려가지 않습니다. 24px보다 작게는 그리지 않습니다(`MIN_MARK_SIZE`).
+  - 테스트(`naite-mark.test.ts`): 닫힌 경로, 여백 안에 들어감, 수심부터 바깥까지 차례로 감싸고 서로 교차하지 않음, 기본 굵기에서 선끼리 닿지 않음, 같은 입력에 같은 결과.
+- `NaiteMark`(`src/ui/naite-mark.tsx`): react-native-svg로 그린 정지 마크. 크기와 색(토큰) 지정, 기본은 장식이라 보조 기술에서 숨기고 `label`을 주면 그 이름의 이미지가 됩니다.
+- `Loader`(`src/ui/loader.tsx`): 수심에서 바깥으로 한 겹씩 선을 그려 나가는 기다림 표시(대시 오프셋, 약 1.2초 → 0.7초 멈춤 → 0.3초 흐려짐 → 반복). Reanimated(`useAnimatedProps`)로 움직이며 iOS(Expo Go)와 웹에서 확인했습니다. 앱 첫 불러오기 화면(`_layout.tsx`)이 이것을 쓰고, 다른 기다림에도 쓸 수 있습니다.
+  - 앱을 늦추지 않습니다. 기다리는 동안에만 그리고, 처음 0.25초는 아무것도 보이지 않고 말하지 않아 금방 끝나는 기다림은 깜빡이지 않습니다. 네이티브에서는 스플래시(`preventAutoHideAsync`)가 불러오기가 끝날 때까지 덮고 있어서 보통은 보이지 않고, 웹에서 불러오기가 길어질 때 보입니다.
+  - 보이기 시작할 때 "불러오는 중"을 한 번 공손하게 알립니다(웹은 `role="status"`, 네이티브는 `announceForAccessibility`). 그림은 보조 기술에서 숨깁니다. 움직임 줄이기를 켜면 다 그린 마크가 멈춰 있습니다.
+- 아이콘 다시 만들기: `node scripts/build-icons.mjs`(Node 22.18 이상). 같은 도형과 `tokens.ts`의 색으로 `assets/images/`에 PNG를 씁니다. 이미지 라이브러리 없이 각 픽셀에서 가장 가까운 선까지의 거리로 칠하고(1px 안티에일리어싱) `node:zlib`로 PNG를 만듭니다.
+
+  | 파일                                      | 크기 | 내용                                                                                   |
+  | ----------------------------------------- | ---- | -------------------------------------------------------------------------------------- |
+  | `icon.png`                                | 1024 | iOS·스토어 아이콘. 흰 바탕 불투명(알파 없음), `compact`, 가장자리 20% 비움(iOS 모서리) |
+  | `android-icon-foreground.png`             | 1024 | 적응형 아이콘 앞면, 투명. 원형으로 잘려도 남는 가운데 54% 안에 마크. 뒷면은 `#FFFFFF`  |
+  | `android-icon-monochrome.png`             | 1024 | 같은 모양의 흰색(테마 아이콘에서 Android가 색을 입힘)                                  |
+  | `splash-icon.png`, `splash-icon-dark.png` | 600  | 스플래시(`imageWidth` 160), `full`, 투명. 라이트는 검은 선, 다크는 밝은 선             |
+  | `favicon.png`                             | 48   | 웹 파비콘. 48px로 직접 그림(큰 아이콘을 줄이지 않음), 흰 바탕                          |
+
+  `npx expo config --type public`으로 `app.json`이 이 파일들을 가리키는지 확인합니다. iOS는 `icon`(PNG)을 씁니다(템플릿의 Icon Composer `assets/expo.icon`은 지움).
+
 ## 알려진 한계
 
 - 시세는 비공식 경로라 보장되지 않습니다. 웹 미리보기는 CORS로 시세 요청이 막혀서 마지막 가격 또는 직접 입력 가격을 씁니다.
@@ -212,5 +288,8 @@ src/
 - 카드 문자는 붙여넣기만 됩니다(클립보드를 자동으로 읽지 않음). 문자 형식은 카드사마다 달라서 못 읽는 문자가 있을 수 있습니다.
 - 웹 미리보기에서 기록 탭과 기록 폼을 처음 열 때 코드 조각을 받느라 0.4–0.8초 걸립니다(두 번째부터 약 50ms).
 - iOS 달 머리글은 버튼으로만 읽힙니다(웹은 `<h2>` 안의 버튼). Android의 떠 있는 기록 추가 버튼 위치는 기기에서 확인하지 않았습니다.
-- 백업, 내보내기, 여러 기기 동기화가 없습니다.
-- 앱 아이콘과 스플래시는 아직 Expo 템플릿 이미지입니다.
+- 여러 기기 동기화는 없습니다. 기기를 옮길 때는 백업 파일로 옮깁니다.
+- 백업 파일 고르기(시스템 파일 선택 화면)와 공유 화면에서 저장할 곳을 고르는 단계는 iOS 시뮬레이터에서 손으로 확인하지 않았습니다(선택 결과를 대신 넣어 흐름을 확인). Android는 이 작업에서 실기기/에뮬레이터로 확인하지 않았습니다. Android의 PDF 배율(`PRINT_ZOOM = 1`)도 확인하지 않았습니다.
+- 공유 화면이 닫혀도 파일을 실제로 저장했는지는 앱이 알 수 없어서, 공유 화면이 닫히면 "마지막 백업"으로 기록합니다.
+- Expo Go는 앱의 스플래시와 홈 화면 아이콘을 보여 주지 않습니다(불러오는 동안 Expo Go 자신의 화면에 앱 이름만 나옴). 새 아이콘과 스플래시는 개발 빌드나 배포 빌드에서만 보이며, 이 작업에서는 그런 빌드를 만들지 않아 기기에서 확인하지 못했습니다(생성된 PNG만 확인).
+- iOS 아이콘은 PNG 한 장입니다. iOS 18 이상의 어두운/색조 아이콘 변형(`ios.icon`의 `dark`, `tinted` 또는 Icon Composer `.icon`)은 아직 만들지 않았습니다.

@@ -6,6 +6,7 @@ import { Icon } from './icon';
 import { Text } from './text';
 import { radius, space } from './tokens';
 import { useColors } from './use-theme';
+import { KEEP_WORDS } from './typography';
 
 /**
  * shadcn Alert. `live` makes it a live region: "assertive" for errors the user
@@ -41,7 +42,9 @@ export function Alert({
             {title}
           </Text>
         ) : null}
-        <Text tone={variant === 'destructive' ? 'destructive' : 'muted-foreground'}>{description}</Text>
+        <Text tone={variant === 'destructive' ? 'destructive' : 'muted-foreground'} {...KEEP_WORDS}>
+          {description}
+        </Text>
         {action ? <View style={styles.action}>{action}</View> : null}
       </View>
     </View>

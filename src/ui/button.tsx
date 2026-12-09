@@ -8,6 +8,7 @@ import { Icon } from './icon';
 import { Text } from './text';
 import type { ColorToken } from './tokens';
 import { radius, space, TOUCH } from './tokens';
+import { KEEP_WORDS } from './typography';
 import { useColors } from './use-theme';
 
 export type ButtonVariant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'link';
@@ -138,7 +139,12 @@ export function Button({
         </Text>
       ) : null}
       {iconOnly ? null : (
-        <Text size="sm" weight="medium" tone={v.fg} style={variant === 'link' && styles.underline}>
+        <Text
+          size="sm"
+          weight="medium"
+          tone={v.fg}
+          lineBreakStrategyIOS={KEEP_WORDS.lineBreakStrategyIOS}
+          style={[variant === 'link' && styles.underline, KEEP_WORDS.style]}>
           {label}
         </Text>
       )}
