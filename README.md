@@ -76,7 +76,7 @@ Xcode 27에는 Simulator.app이 없어서 `npm run ios`가 Expo Go 설치와 번
 - 사용자에게 보이는 버전은 `app.json`의 `expo.version`(지금 `1.0.0`)입니다. 출시할 때 손으로 올립니다.
 - 빌드 번호(iOS `buildNumber`, Android `versionCode`)는 EAS가 관리합니다(`eas.json`의 `appVersionSource: "remote"`, `production`의 `autoIncrement`). `app.json`에는 쓰지 않습니다.
 - `eas.json` 프로필: `development`(개발 클라이언트, `expo-dev-client`를 설치해야 씀), `preview`(내부 배포, Android는 APK), `production`(스토어 제출용).
-- 번들 ID와 패키지 이름은 `app.naite`입니다. 스토어에 한 번 올리면 바꿀 수 없으니 출시 전에 확정합니다.
+- 번들 ID와 패키지 이름은 `com.naite.app`입니다. 스토어에 한 번 올리면 바꿀 수 없으니 출시 전에 확정합니다.
 - 출시 순서와 스토어 양식 답은 [`docs/release-checklist.md`](docs/release-checklist.md)에 있습니다.
 
 ## 구조

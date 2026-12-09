@@ -8,7 +8,7 @@
     "scheme": "naite",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "app.naite",
+      "bundleIdentifier": "com.naite.app",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
@@ -38,7 +38,7 @@
       }
     },
     "android": {
-      "package": "app.naite",
+      "package": "com.naite.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

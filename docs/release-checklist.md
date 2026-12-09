@@ -25,12 +25,12 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 
 1. **[결정]** 빌드 설정을 확정합니다. 가격은 직접 입력(기본값)입니다. 국내 종목 목록을 넣을지는 위 2번의 결론을 따릅니다. 목록을 빼면 `eas.json`의 `preview`와 `production`의 `env`에 `"EXPO_PUBLIC_NAITE_KRX_LISTING": "off"`를 넣습니다.
 2. **[법무]** 국내 종목 목록의 재배포 허락을 확인합니다. 메일 초안은 이 문서 끝에 있습니다.
-3. **[결정]** 번들 ID와 패키지 이름 `app.naite`를 확정합니다. 스토어에 한 번 올리면 바꿀 수 없습니다. 이름은 `naite.app` 도메인을 거꾸로 쓴 모양이지만, 그 도메인을 갖고 있는지는 확인하지 않았습니다. Google Play에서 다른 개발자가 이미 쓰는 패키지 이름이면 올릴 수 없습니다.
+3. **[완료]** 번들 ID와 패키지 이름은 `com.naite.app`으로 확정했습니다(2026-12-09). 스토어에 한 번 올리면 바꿀 수 없습니다. Google Play에서 다른 개발자가 이미 쓰는 패키지 이름이면 올릴 수 없으니, 첫 업로드 때 확인합니다.
 4. **[결정]** 저작권자, 문의 메일, 첫 해, 시행일을 `src/config/legal.ts`의 `LEGAL`에서 확인합니다.
 5. **[법무]** 이용약관, 개인정보 처리방침, 투자 유의사항, 시세·데이터 안내를 전문가에게 검토받습니다. 문구는 앱이 하는 일을 코드에서 확인해 쓴 초안이고, 법률 검토를 받지 않았습니다. 고친 문구는 `src/strings/ko.ts`의 `ko.legal.docs`에 넣습니다.
 6. **[코드]** `npm run site`로 `site/`를 다시 만들고 커밋합니다. `npm test`가 커밋된 페이지와 문구가 맞는지 확인합니다.
-7. **[계정]** `site/`를 올립니다(README "웹 안내 페이지"). 예: GitHub Pages.
-8. **[코드]** 올린 주소를 `eas.json`의 `production`과 `preview`의 `env`에 `"EXPO_PUBLIC_NAITE_SITE_URL": "https://…"`로 넣습니다. 정보 화면에 **웹에서 보기** 링크가 생깁니다.
+7. **[완료]** `site/`를 GitHub Pages에 올렸습니다(2026-12-09). 주소는 <https://byungnamchoi.github.io/naite/>이고, 공개 저장소 `byungnamchoi/naite`에는 이 페이지 네 개만 있습니다. 문구를 고치면 `npm run site` 뒤에 `site/`의 파일을 그 저장소에 다시 올립니다.
+8. **[완료]** 이 주소를 `eas.json`의 `production`과 `preview`의 `env`에 `EXPO_PUBLIC_NAITE_SITE_URL`로 넣었습니다. 스토어 빌드의 정보 화면에 **웹에서 보기** 링크가 생깁니다. 스토어 양식의 개인정보 처리방침 주소는 <https://byungnamchoi.github.io/naite/privacy.html>입니다.
 9. **[결정]** 암호화 답을 확정합니다(아래 "암호화 수출 규정"). 지금 값은 `ios.config.usesNonExemptEncryption: false`입니다.
 10. **[계정]** Apple Developer Program(연회비)과 Google Play 개발자 계정(1회 등록비)에 가입합니다.
 11. **[계정]** Expo 계정에 로그인하고 `npx eas-cli init`으로 프로젝트를 연결합니다. 이 명령은 `app.json`에 `extra.eas.projectId`를 씁니다.
@@ -52,7 +52,7 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 1. **[계정]** Mac의 Xcode에서 **Settings** > **Accounts**에 Apple ID를 추가합니다. 무료 계정이면 "Personal Team"이 생깁니다.
 2. iPhone을 케이블로 연결합니다. iPhone의 **설정** > **개인정보 보호 및 보안** > **개발자 모드**를 켭니다.
 3. **[코드]** 저장소에서 `npx expo run:ios --device --configuration Release`를 실행하고 연결한 iPhone을 고릅니다. 이 명령은 `ios/` 폴더를 만듭니다(`.gitignore`에 있음). Release 빌드라 Metro 없이 열립니다.
-4. 서명 오류가 나면 `ios/naite.xcworkspace`를 Xcode로 열고 **Signing & Capabilities**에서 Team을 Personal Team으로 고른 뒤 다시 실행합니다. `app.naite`를 다른 팀이 이미 등록했다는 오류가 나면 이 설치에서만 번들 ID를 `app.naite.dev`처럼 바꿉니다.
+4. 서명 오류가 나면 `ios/naite.xcworkspace`를 Xcode로 열고 **Signing & Capabilities**에서 Team을 Personal Team으로 고른 뒤 다시 실행합니다. `com.naite.app`를 다른 팀이 이미 등록했다는 오류가 나면 이 설치에서만 번들 ID를 `com.naite.app.dev`처럼 바꿉니다.
 5. iPhone의 **설정** > **일반** > **VPN 및 기기 관리**에서 내 개발자를 신뢰합니다.
 6. 7일이 지나면 3번을 다시 실행합니다. 앱을 지우지 않고 같은 번들 ID로 덮어 설치하면 기록은 그대로입니다. 그래도 먼저 **설정** > **백업·내보내기**에서 **백업 파일 만들기**로 백업 파일을 만들어 둡니다.
 
@@ -94,7 +94,7 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 
 - **데이터 보안(Data safety):** "앱이 필수 사용자 데이터 유형을 수집하거나 공유하나요?"에 **아니요**. 스토어 빌드는 기기 밖으로 아무것도 보내지 않습니다. 기기 안에서만 처리하는 데이터는 수집에 들지 않습니다. `android.allowBackup: false`라 Android 자동 백업으로도 나가지 않습니다.
 - **개인정보처리방침:** `<site 주소>/privacy.html`.
-- **금융 기능 선언(Financial features):** **"My app doesn't provide any financial features"**를 고릅니다. 이 선언은 앱을 낸 모든 개발자가 해야 합니다([Play Console 고객센터](https://support.google.com/googleplay/android-developer/answer/13849271)). 선택지에 가계부나 자산 기록 항목은 없습니다. 나이테는 대출, 결제, 송금, 거래 중개, 투자 자문을 하지 않고 사용자가 넣은 기록을 계산만 합니다. "Stock trading and portfolio management"는 매매를 하는 앱을 위한 항목으로 보고 고르지 않았습니다. 심사에서 다르게 보면 그 항목으로 바꿉니다. **[결정]**
+- **금융 기능 선언(Financial features):** **"My app doesn't provide any financial features"**를 고릅니다. 이 선언은 앱을 낸 모든 개발자가 해야 합니다([Play Console 고객센터](https://support.google.com/googleplay/android-developer/answer/13849271)). 선택지에 가계부나 자산 기록 항목은 없습니다. 나이테는 대출, 결제, 송금, 거래 중개, 투자 자문을 하지 않고 사용자가 넣은 기록을 계산만 합니다. "Stock trading and portfolio management"는 매매를 하는 앱을 위한 항목으로 보고 고르지 않았습니다. 심사에서 다르게 보면 그 항목으로 바꿉니다. 다만 Google 문서는 "portfolio management"가 무엇인지, 직접 입력한 보유 종목을 보여주는 앱이 금융 기능에 드는지 정의하지 않습니다(2026-12-09에 고객센터 문서 세 개를 읽고 확인). 금융 상품·서비스 앱은 조직 계정으로만 낼 수 있으므로, 첫 제출 전에 Play Console 지원에 앱이 하는 일을 적어 서면으로 묻고 그 답을 따릅니다. **[결정]**
 - **콘텐츠 등급:** IARC 질문지에서 게임이 아닌 앱을 고르고 모든 항목에 "아니요"로 답합니다. 폭력, 성적 내용, 욕설, 약물, 도박, 사용자 간 소통, 위치 공유, 디지털 상품 구매가 없습니다. 예상 등급은 전체이용가(GRAC), PEGI 3, ESRB Everyone입니다.
 - **광고:** 광고 없음.
 - **앱 액세스:** 모든 기능을 로그인 없이 씁니다. 앱 잠금은 사용자가 켜는 선택 기능입니다.
