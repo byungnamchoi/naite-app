@@ -157,9 +157,10 @@ export type TextSize = keyof typeof text;
 export const TOUCH = 44;
 export const MAX_CONTENT_WIDTH = 640;
 /**
- * The floating 기록 추가: Material's 56pt FAB with a 24pt glyph, and the app's only shadow (every
+ * The floating 기록 추가: a 48pt round button with a 20pt glyph (above the 44pt touch minimum, small
+ * enough to stay out of the way of row-end controls), and the app's only shadow (every
  * surface is flat), so it reads as above the page.
  */
-export const FAB = { size: 56, icon: 24, shadow: '0px 4px 12px rgba(0, 0, 0, 0.24)' } as const;
+export const FAB = { size: 48, icon: 20, shadow: '0px 3px 10px rgba(0, 0, 0, 0.22)' } as const;
 /** Tailwind `tracking-tight`. */
 export const TRACKING_TIGHT = -0.4;
