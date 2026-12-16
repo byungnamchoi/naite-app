@@ -31,7 +31,7 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 
 ## 출시 순서
 
-1. **[결정]** 빌드 설정을 확정합니다. 가격은 직접 입력(기본값)입니다. 환율은 Frankfurter 참고 환율(기본값, 위 3번)이고, 사용자가 설정에서 끌 수 있습니다. 국내 종목 목록은 넣습니다(위 2번). 나중에 목록을 빼려면 `eas.json`의 `preview`와 `production`의 `env`에 `"EXPO_PUBLIC_NAITE_KRX_LISTING": "off"`를 넣습니다.
+1. **[결정]** 빌드 설정을 확정합니다. 가격은 직접 입력(기본값)입니다. 환율은 Frankfurter 참고 환율(기본값, 위 3번)이고, 사용자가 설정에서 끌 수 있습니다. 국내 종목 목록은 넣습니다(위 2번). 나중에 목록을 빼려면 `eas.json`의 `preview`와 `production`의 `env`에 `"EXPO_PUBLIC_NAITE_KRX_LISTING": "off"`를 넣습니다. 기기 간 동기화는 꺼 둔 채(`"EXPO_PUBLIC_NAITE_SYNC": "off"`) 낼 수 있고, 켜려면 아래 "기기 간 동기화를 켜고 낼 때"를 먼저 마칩니다.
 2. **[선택]** 국내 종목 목록의 재배포 허락을 한국거래소에 묻습니다. 메일 초안은 이 문서 끝에 있습니다. 출시를 막는 항목이 아닙니다.
 3. **[완료]** 번들 ID와 패키지 이름은 `com.naite.app`으로 확정했습니다(2026-12-09). 스토어에 한 번 올리면 바꿀 수 없습니다. Google Play에서 다른 개발자가 이미 쓰는 패키지 이름이면 올릴 수 없으니, 첫 업로드 때 확인합니다.
 4. **[결정]** 저작권자, 문의 메일, 첫 해, 시행일을 `src/config/legal.ts`의 `LEGAL`에서 확인합니다.
@@ -77,6 +77,8 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 
 ## Apple 양식 답
 
+동기화를 끈 빌드의 답입니다. 켠 빌드는 아래 "기기 간 동기화를 켜고 낼 때"의 답을 씁니다.
+
 - **App Privacy(개인정보 보호 라벨): Data Not Collected.** 근거는 [App privacy details](https://developer.apple.com/app-store/app-privacy-details/)입니다(2026-12-09 확인).
   - 수집의 정의: "“Collect” refers to transmitting data off the device in a way that allows you and/or your third-party partners to access it for a period longer than what is necessary to service the transmitted request in real time."
   - IP 주소: "For example, if an authentication token or IP address is sent on a server call and not retained, or if data is sent to your servers then immediately discarded after servicing the request, you do not need to disclose this in your answers in App Store Connect."
@@ -105,6 +107,8 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 
 ## Google Play 양식 답 (Android 미확인)
 
+동기화를 끈 빌드의 답입니다. 켠 빌드는 아래 "기기 간 동기화를 켜고 낼 때"의 답을 씁니다.
+
 - **데이터 보안(Data safety):** "앱이 필수 사용자 데이터 유형을 수집하거나 공유하나요?"에 **아니요**. 근거는 [Data safety 안내](https://support.google.com/googleplay/android-developer/answer/10787469)입니다(2026-12-09 확인).
   - Google은 ""Collect" means transmitting data from your app off a user’s device."라고 정의하고, 기기 안에서만 처리하는 데이터와 메모리에서만 잠깐 쓰는 처리("If this use is ephemeral, you do not need to include it in your form response.")는 수집에서 뺍니다.
   - 스토어 빌드가 보내는 것은 통화 코드만 담은 환율 요청이고, 기록이나 기기 정보 같은 사용자 데이터는 없습니다. IP 주소는 요청이 닿으려면 함께 가지만, 나이테는 그것을 받지도 쓰지도 않고 Frankfurter는 기록하지 않는다고 밝힙니다. Google은 IP 주소를 "based on their particular usage and practices"에 따라 적으라고 하고, 예로 "where developers use IP addresses as a means to determine location, then that data type should be declared."를 듭니다. 나이테는 위치나 식별자로 쓰지 않습니다.
@@ -117,6 +121,94 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 - **앱 액세스:** 모든 기능을 로그인 없이 씁니다. 앱 잠금은 사용자가 켜는 선택 기능입니다.
 - **타깃층:** 18세 이상을 권합니다. 어린이 대상 정책을 피하기 위해서입니다. **[결정]**
 - **권한:** 생체 인증(`USE_BIOMETRIC`, `USE_FINGERPRINT`)과 `INTERNET`입니다. `INTERNET`은 React Native가 넣는 권한이고, 스토어 빌드는 환율 요청에 씁니다. 필요 없는 권한(`RECORD_AUDIO`, `SYSTEM_ALERT_WINDOW`, 저장소 읽기·쓰기, `VIBRATE`)은 `android.blockedPermissions`로 막았습니다(`npx expo config --type introspect`로 확인).
+
+## 기기 간 동기화를 켜고 낼 때
+
+지금 `eas.json`의 `preview`와 `production`은 `"EXPO_PUBLIC_NAITE_SYNC": "off"`입니다. 동기화 없이 낸다면 이 절은 건너뜁니다. 위의 "Apple 양식 답"과 "Google Play 양식 답"은 동기화를 끈 빌드의 답이고, 켠 빌드의 답은 이 절 끝에 있습니다. 동기화가 하는 일은 [README의 "기기 간 동기화"](../README.md#기기-간-동기화)에 있습니다.
+
+이 절의 Firebase 단계는 이 작업에서 실제 프로젝트로 해 보지 않았습니다. 콘솔의 메뉴 이름은 바뀔 수 있습니다.
+
+### 먼저 정할 것 [결정]
+
+1. **Firestore 위치.** 데이터베이스를 만들 때 한 번 정하고 바꿀 수 없습니다. `asia-northeast3`(서울)을 권합니다. 이 값이 개인정보 처리방침의 국외 이전 문구에 들어갑니다(서울이면 암호화한 동기화 데이터는 국외 이전 항목에서 빠짐). Firebase Authentication의 계정 정보(이메일, 비밀번호, 접속 정보)는 위치와 상관없이 미국에서 처리되고, 처리방침이 그렇게 적습니다. 앱이 받는 위치는 `src/config/data-sources.ts`의 `FIRESTORE_LOCATIONS`입니다. 다른 위치를 쓰려면 거기에 위치와 나라를 더합니다.
+2. **이메일 인증을 요구할지.** 지금 앱은 요구하지 않습니다. 가입하면 바로 동기화를 쓸 수 있습니다. 기록은 동기화 암호로 잠겨 있어서, 남의 이메일로 가입해도 그 사람의 데이터에 닿지 못합니다. 대신 이메일을 잘못 넣으면 비밀번호 재설정 메일을 받지 못합니다. 인증을 요구하려면 코드가 더 필요합니다(인증 메일 보내기, 확인 전에는 동기화 막기, 규칙에 `request.auth.token.email_verified`).
+3. **비밀번호 최소 길이.** 앱은 가입할 때 8자 이상을 요구합니다(`PASSWORD_MIN`). Firebase의 기본 기준은 6자입니다. 같은 기준을 서버에서도 지키려면 Authentication 설정의 비밀번호 정책을 8자 이상으로 켜고 "강제"로 둡니다. 정책에 맞지 않는 가입은 앱이 약한 비밀번호로 알립니다(`PASSWORD_DOES_NOT_MEET_REQUIREMENTS`).
+4. **요금제.** Spark(무료)로 시작할 수 있습니다. Cloud Firestore 무료 한도는 저장 1 GiB, 읽기 하루 50,000, 쓰기 하루 20,000, 삭제 하루 20,000, 나가는 전송 월 10 GiB입니다([Firestore 할당량](https://firebase.google.com/docs/firestore/quotas), 2026-12-16 확인). 바뀐 것이 없는 동기화는 읽기 1번(head)입니다. 올릴 것이 있으면 사본 조각 수 + 1만큼 쓰고 예전 조각 수만큼 지웁니다. 한도를 넘었을 때 앱이 보이는 모습("오류", 다시 시도)은 시험하지 않았습니다. Blaze로 올리면 예산 알림을 겁니다.
+5. **API 키 제한.** Firebase Web API 키는 비밀이 아닙니다("API keys for Firebase services are OK to include in code or checked-in config files", [Firebase API 키 안내](https://firebase.google.com/docs/projects/api-keys), 2026-12-16 확인). 접근은 보안 규칙이 막습니다. Firebase가 만든 키는 이미 Firebase API 목록으로 제한되어 있습니다. 더 줄인다면 Identity Toolkit API, Token Service API, Google Cloud Firestore API, Cloud Datastore API는 남깁니다. 앱은 REST로 부르고 iOS·Android 앱을 밝히는 헤더를 보내지 않으므로, 키에 "iOS 앱"이나 "Android 앱" 제한을 걸면 요청이 막힐 것으로 봅니다(시험하지 않음).
+6. **남용.** 키를 아는 누구나 이 프로젝트에 계정을 만들 수 있습니다. 규칙이 계정마다 자기 경로의 정해진 모양(사본 약 6.3MB까지)만 받게 하지만, 계정을 많이 만들어 무료 한도를 쓰는 것은 막지 못합니다. App Check는 네이티브 모듈이 필요해서 넣지 않았습니다. 사용자가 늘면 다시 봅니다.
+7. **처리방침의 국외 이전 문구.** `src/strings/ko.ts`의 `syncPrivacySections`입니다. 법률 검토를 받지 않은 초안입니다. **[법무]**
+8. **앱 없이 들어오는 삭제 요청을 처리할 사람과 방법.** 처리방침은 "가입한 이메일 주소에서 문의 메일로 '나이테 계정 삭제'를 요청"하라고 씁니다. 받으면 보낸 주소가 계정 이메일과 같은지 확인하고, Firebase 콘솔의 Authentication에서 그 사용자의 uid를 찾아 둡니다. Firestore에서 `users/<uid>` 아래 문서(`sync/key`, `sync/head`, `chunks/…`)를 모두 지우고, Authentication에서 사용자를 지운 뒤 결과를 답장합니다. Authentication에서 사용자만 지우면 Firestore 데이터는 남으니 둘 다 지웁니다.
+
+### Firebase 콘솔 [계정]
+
+1. [Firebase 콘솔](https://console.firebase.google.com/)에서 프로젝트를 만듭니다. Google 애널리틱스는 켜지 않습니다. 앱은 쓰지 않고, 처리방침에도 없습니다.
+2. **Authentication** → 시작하기 → **Sign-in method**에서 **이메일/비밀번호**를 사용 설정합니다. 같은 항목의 "이메일 링크(비밀번호 없는 로그인)"는 끈 채로 둡니다.
+3. **Authentication** → **Settings**:
+   - **이메일 열거 보호**가 켜져 있는지 봅니다. 2023년 9월 15일 이후에 만든 프로젝트는 기본으로 켜져 있습니다. 켜져 있으면 로그인 실패가 한 가지 오류(`INVALID_LOGIN_CREDENTIALS`)로 오고, 앱은 "이메일 주소나 비밀번호가 맞지 않아요."로 보여 줍니다. 없는 주소로 비밀번호 재설정을 요청해도 오류 없이 메일만 보내지 않습니다. 가입 때 이미 있는 주소는 보호와 상관없이 `EMAIL_EXISTS`로 옵니다([Google Cloud 안내](https://docs.cloud.google.com/identity-platform/docs/admin/email-enumeration-protection), 2026-12-16 확인).
+   - **비밀번호 정책**: 위 결정 3.
+4. **Authentication** → **Templates**: 비밀번호 재설정 메일의 언어를 한국어로, 보내는 사람 이름을 "나이테"로 둡니다. 메일의 링크는 Firebase가 호스팅하는 기본 화면으로 갑니다.
+5. **Firestore Database** → 데이터베이스 만들기: Standard 버전, 데이터베이스 ID는 `(default)`(앱은 이 이름만 씀), 위치는 결정 1, **프로덕션 모드**로 시작합니다.
+6. **Firestore Database** → **규칙**: 저장소의 `firestore.rules` 내용을 그대로 붙여 넣고 게시합니다. Firebase CLI(`firebase-tools`, 이 저장소의 의존성은 아님)를 쓴다면 `firebase.json`이 이 파일을 가리키므로 규칙만 배포(`--only firestore:rules`)해도 됩니다. 게시한 뒤 아래 "규칙 확인"을 합니다.
+7. **프로젝트 설정** → 일반 → 내 앱에서 **웹 앱**을 하나 등록합니다(Firebase Hosting은 켜지 않음). 나오는 `firebaseConfig`에서 `apiKey`와 `projectId`만 씁니다.
+8. [Google Cloud 콘솔](https://console.cloud.google.com/)의 **API 및 서비스** → **사용자 인증 정보**에서 "Browser key (auto created by Firebase)"의 제한을 확인합니다(결정 5).
+
+### 앱 설정 [코드]
+
+| 어디서                                                                       | 값                    | 환경 변수                               |
+| ---------------------------------------------------------------------------- | --------------------- | --------------------------------------- |
+| (고정)                                                                       | `firebase`            | `EXPO_PUBLIC_NAITE_SYNC`                |
+| 웹 앱의 `firebaseConfig.apiKey`                                              | `AIza…`로 시작하는 값 | `EXPO_PUBLIC_NAITE_FIREBASE_API_KEY`    |
+| 웹 앱의 `firebaseConfig.projectId`                                           | 프로젝트 ID           | `EXPO_PUBLIC_NAITE_FIREBASE_PROJECT_ID` |
+| Firestore Database의 위치                                                    | 예: `asia-northeast3` | `EXPO_PUBLIC_NAITE_FIREBASE_LOCATION`   |
+| `authDomain`, `storageBucket`, `messagingSenderId`, `appId`, `measurementId` |                       | 쓰지 않음                               |
+
+1. 위 네 값을 `eas.json`의 `preview`와 `production`의 `env`에 넣습니다. `EXPO_PUBLIC_` 값은 앱 번들에 그대로 들어가므로 비밀로 다룰 필요는 없습니다. `…_AUTH_EMULATOR`, `…_FIRESTORE_EMULATOR`는 넣지 않습니다(스토어 빌드가 거부함).
+2. 같은 값으로 `EXPO_PUBLIC_NAITE_RELEASE=store npm run check:release`를 돌려 `sync=firebase(<프로젝트>, <위치>)`가 나오고 0으로 끝나는지 봅니다.
+3. 같은 값으로 `npm run site`를 돌리고 `site/`를 커밋해 GitHub Pages에 다시 올립니다. `privacy.html`에 "기기 간 동기화(로그인한 경우)", "개인정보의 국외 이전", "계정과 동기화 데이터 지우기"(`#account-deletion`) 절이 생기고, 이용약관에 "계정과 동기화" 절이 생깁니다. API 키는 페이지에 들어가지 않습니다.
+4. iOS 개인정보 매니페스트는 `app.config.ts`가 `EXPO_PUBLIC_NAITE_SYNC=firebase`일 때 수집 항목(이메일 주소, 사용자 ID: 사용자와 연결, 앱 기능, 추적 아님)을 넣습니다. `EXPO_PUBLIC_NAITE_SYNC=firebase npx expo config --type public`으로 확인합니다.
+5. TestFlight와 Play 내부 테스트에서 기기 두 대로 확인합니다. 한 대에서 계정을 만들고 동기화 암호를 정합니다. 다른 한 대는 틀린 암호를 넣어(아무것도 바뀌지 않아야 함) 본 다음 맞는 암호로 받습니다. 두 대를 비행기 모드로 두고 서로 다른 기록을 고치고 지운 뒤 다시 연결하면 같은 기록으로 모여야 하고, 지운 기록은 돌아오지 않아야 합니다. 계정 삭제까지 해 봅니다. **(Android 미확인)**
+
+### 규칙 확인
+
+`firestore.rules`는 Cloud Firestore 에뮬레이터(v1.22.0)에서 `src/services/sync/firestore.emulator.test.ts`로 확인했습니다. 실제 프로젝트에 게시한 뒤에는 콘솔의 Rules Playground에서 다음을 봅니다(`A`, `B`는 아무 uid).
+
+| 요청                                    | 인증    | 결과 |
+| --------------------------------------- | ------- | ---- |
+| `get /users/A/sync/key`                 | 없음    | 거부 |
+| `get /users/A/sync/head`                | uid `B` | 거부 |
+| `get /users/A/sync/head`                | uid `A` | 허용 |
+| `list /users/A/chunks`                  | uid `B` | 거부 |
+| `delete /users/A/sync/head`             | uid `B` | 거부 |
+| `create /users/A/notes/x`               | uid `A` | 거부 |
+| `create /users/A/sync/notes`            | uid `A` | 거부 |
+| `create /users/A/chunks/readable-notes` | uid `A` | 거부 |
+
+필드 모양과 크기(바이트 길이, 조각 수, `history`가 id 목록인지, 조각을 바꾸지 못하는지)는 Playground에서 바이트 값을 만들기 어려워서 에뮬레이터 테스트가 맡습니다.
+
+### Apple 양식 답 (동기화를 켠 빌드)
+
+- **App Privacy**: Data Collected를 고르고 두 가지를 적습니다. 근거는 [App privacy details](https://developer.apple.com/app-store/app-privacy-details/)입니다(2026-12-16 확인).
+  - **Contact Info → Email Address**: App Functionality. Linked to the user: 예. Tracking: 아니요.
+  - **Identifiers → User ID**(Firebase가 계정마다 주는 uid): App Functionality. Linked: 예. Tracking: 아니요.
+  - **기록(Financial Info)은 적지 않습니다.** Apple은 수집을 ""Collect" refers to transmitting data off the device and storing it in a readable form for longer than the time it takes you and/or your third-party partners to service the request."로 정의합니다. 기록은 사용자 기기에만 있는 키로 잠근 채 저장되어 나이테도 Google도 읽을 수 없습니다. 다만 Apple 문서는 종단간 암호화를 따로 말하지 않으므로 이것은 해석입니다. 보수적으로 가려면 **Financial Info → Other Financial Info**(App Functionality, Linked: 예)를 더합니다. **[법무]**
+  - 접속 정보: Firebase Authentication은 로그인할 때의 IP 주소를 몇 주 보관합니다(처리방침에 적음). Apple 목록에 IP 주소 항목은 없고 나이테는 위치를 알아내는 데 쓰지 않습니다. **[법무]**
+- **계정 삭제**(App Review Guidelines 5.1.1(v)): 앱 안에서 설정 → 기기 간 동기화 → 계정 삭제로 계정과 서버 데이터를 지웁니다.
+- **Sign in with Apple**: 나이테 자신의 이메일·비밀번호 계정만 쓰고 Google 같은 다른 회사 로그인을 쓰지 않으므로 4.8의 대상이 아니라고 봅니다. 나중에 Google 로그인을 더하면 다시 봅니다.
+- **App Review 정보**: 로그인 없이 모든 기능을 쓰지만, 심사자가 동기화를 볼 수 있게 이 프로젝트에 시험 계정을 하나 만들고 이메일, 비밀번호, 동기화 암호를 메모에 적습니다.
+- **암호화 수출 규정**: 동기화는 기록을 AES-256-GCM(OS의 CryptoKit, `expo-crypto`)으로 잠그고, 키는 표준 PBKDF2-HMAC-SHA256(앱 안의 TypeScript 구현)으로 만듭니다. 자체 알고리즘은 없습니다. `usesNonExemptEncryption: false`가 그대로 맞는지 다시 확인받습니다. **[법무]**
+
+### Google Play 양식 답 (동기화를 켠 빌드) (Android 미확인)
+
+근거는 [Data safety 안내](https://support.google.com/googleplay/android-developer/answer/10787469)와 [계정 삭제 요건](https://support.google.com/googleplay/android-developer/answer/13327111)입니다(2026-12-16 확인).
+
+- **데이터 보안**: "앱이 필수 사용자 데이터 유형을 수집하거나 공유하나요?"에 **예**.
+  - **개인 정보 → 이메일 주소**: 수집함, 공유 안 함(Firebase는 나이테를 대신해 처리하는 서비스 제공자라 "sharing"에서 빠짐), 일시적 처리 아님, **사용자가 수집 여부를 선택할 수 있음**(동기화는 선택이고 모든 사용자가 쓰지 않을 수 있음), 목적은 앱 기능과 계정 관리.
+  - **개인 정보 → 사용자 ID**(Firebase uid): 위와 같음.
+  - **금융 정보는 적지 않습니다.** Google은 "unreadable by you or anyone other than the sender and recipient as a result of end-to-end encryption"인 데이터를 수집에서 뺍니다. 기록은 사용자 기기끼리만 열 수 있게 암호화되어 오갑니다. **[법무]**
+  - **전송 중 암호화**: 예. 모든 요청이 HTTPS입니다(`src/services/sync/http.ts`가 평문 http를 막음, 개발용 에뮬레이터만 예외).
+  - **데이터 삭제 요청**: 예.
+- **계정 만들기와 삭제**: 앱에서 계정을 만들 수 있다고 답합니다(사용자 이름과 비밀번호). 앱 안의 삭제 경로는 설정 → 기기 간 동기화 → 계정 삭제입니다. 웹 링크는 `<site 주소>/privacy.html#account-deletion`입니다(지금 주소로는 <https://byungnamchoi.github.io/naite/privacy.html#account-deletion>, 동기화를 켜고 `npm run site`로 다시 올린 뒤에만 있음). 이 절은 앱 이름을 밝히고, 앱 없이 이메일로 삭제를 요청하는 방법과 지우는 것(계정과 동기화 데이터, 다른 정보는 남기지 않음)을 적습니다. 지운 계정 정보가 Google의 백업에서까지 지워지는 데 180일이 걸린다는 점도 처리방침에 적혀 있습니다.
+- **앱 액세스**: 모든 기능을 로그인 없이 씁니다. 동기화만 계정이 필요하고 앱에서 직접 만들 수 있지만, 심사용 시험 계정(이메일, 비밀번호, 동기화 암호)을 적어 둡니다.
 
 ## 스토어 등록 문구 초안
 
@@ -151,6 +243,8 @@ Android 항목은 이 작업에서 실기기와 에뮬레이터로 확인하지 
 > 나이테는 기록과 계산을 돕는 도구이며, 투자 권유나 자문이 아니에요.
 
 국내 종목 목록을 빼고 출시하면 "국내 주식·ETF와 자주 찾는 미국 주식·ETF 검색"을 "자주 찾는 미국 주식·ETF 검색, 그 밖의 종목은 직접 입력"으로 바꿉니다.
+
+기기 간 동기화를 켜고 출시하면 "기록은 내 기기에만 있어요", "어디로도 보내지 않아요", "회원 가입도 광고도 없어요"가 맞지 않습니다. 짧은 설명은 "기록은 기기에 암호화해 두고, 원하면 내 기기끼리 암호화한 채 맞춰요.", 설명의 그 단락은 "기록은 기기 안에 암호화해서 저장해요. 기기 간 동기화를 켜면 내 동기화 암호로 잠근 뒤에 올라가서 운영자도 볼 수 없어요. 광고는 없고, 계정은 동기화를 쓸 때만 만들어요."처럼 바꿉니다. **[결정]**
 
 ## 스크린샷 크기
 

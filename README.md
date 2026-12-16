@@ -114,22 +114,28 @@ Xcode 27에는 Simulator.app이 없어서 `npm run ios`가 Expo Go 설치와 번
 
 어디서 가격을 얻는지는 빌드할 때 환경 변수로 정합니다(`src/config/data-sources.ts`). 아무것도 주지 않은 기본값이 스토어에 내는 빌드입니다. 사용자가 종목 가격을 넣고, 종목은 기기 안 목록에서 찾고, 참고 환율만 Frankfurter(`api.frankfurter.dev`)에서 받습니다. 그 요청은 설정의 "환율 자동으로 받기"(처음에는 켜짐)가 켜져 있을 때만 나가고, 끄면 어떤 요청도 기기 밖으로 나가지 않습니다. `EXPO_PUBLIC_NAITE_FX=manual`로 빌드하면 환율 요청 자체가 없는 빌드가 됩니다.
 
-| 변수                            | 기본값        | 값                                                                        |
-| ------------------------------- | ------------- | ------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_NAITE_QUOTES`      | `manual`      | `manual`, `yahoo-unofficial`                                              |
-| `EXPO_PUBLIC_NAITE_FX`          | `frankfurter` | `frankfurter`, `manual`                                                   |
-| `EXPO_PUBLIC_NAITE_SEARCH`      | `off`         | `off`, `yahoo-unofficial`                                                 |
-| `EXPO_PUBLIC_NAITE_KRX_LISTING` | `on`          | `on`, `off`(`off`면 국내 종목 목록이 번들에서 빠짐)                       |
-| `EXPO_PUBLIC_NAITE_RELEASE`     | `personal`    | `store`, `personal`                                                       |
-| `EXPO_PUBLIC_NAITE_SITE_URL`    | 없음          | `site/`를 올린 https 주소. 있으면 정보 화면에 "웹에서 보기" 링크가 생김   |
-| `EXPO_PUBLIC_NAITE_DEMO`        | 없음          | `1`: 웹 탭 위에 체험판 안내를 띄움(`npm run demo`가 켬, 아래 "웹 체험판") |
+| 변수                                                               | 기본값        | 값                                                                                                                                |
+| ------------------------------------------------------------------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_NAITE_QUOTES`                                         | `manual`      | `manual`, `yahoo-unofficial`                                                                                                      |
+| `EXPO_PUBLIC_NAITE_FX`                                             | `frankfurter` | `frankfurter`, `manual`                                                                                                           |
+| `EXPO_PUBLIC_NAITE_SEARCH`                                         | `off`         | `off`, `yahoo-unofficial`                                                                                                         |
+| `EXPO_PUBLIC_NAITE_KRX_LISTING`                                    | `on`          | `on`, `off`(`off`면 국내 종목 목록이 번들에서 빠짐)                                                                               |
+| `EXPO_PUBLIC_NAITE_RELEASE`                                        | `personal`    | `store`, `personal`                                                                                                               |
+| `EXPO_PUBLIC_NAITE_SITE_URL`                                       | 없음          | `site/`를 올린 https 주소. 있으면 정보 화면에 "웹에서 보기" 링크가 생김                                                           |
+| `EXPO_PUBLIC_NAITE_DEMO`                                           | 없음          | `1`: 웹 탭 위에 체험판 안내를 띄움(`npm run demo`가 켬, 아래 "웹 체험판")                                                         |
+| `EXPO_PUBLIC_NAITE_SYNC`                                           | `off`         | `off`, `firebase`(아래 "기기 간 동기화")                                                                                          |
+| `EXPO_PUBLIC_NAITE_FIREBASE_API_KEY`                               | 없음          | `SYNC=firebase`일 때 필수. Firebase 웹 앱 설정의 `apiKey`                                                                         |
+| `EXPO_PUBLIC_NAITE_FIREBASE_PROJECT_ID`                            | 없음          | `SYNC=firebase`일 때 필수. `projectId`                                                                                            |
+| `EXPO_PUBLIC_NAITE_FIREBASE_LOCATION`                              | 없음          | `SYNC=firebase`일 때 필수. Firestore 데이터베이스를 만든 위치(`asia-northeast3` 서울 등). 개인정보 처리방침의 국외 이전 문구에 씀 |
+| `EXPO_PUBLIC_NAITE_FIREBASE_AUTH_EMULATOR`, `…_FIRESTORE_EMULATOR` | 없음          | 개발용. 에뮬레이터나 대역 서버 주소(`127.0.0.1:9099` 꼴). 둘 다 주거나 둘 다 뺌. 스토어 빌드는 거부                               |
 
 - `yahoo-unofficial`은 개발과 개인 설치용입니다. 스토어 빌드에는 쓰지 않습니다. Yahoo 약관이 이런 자동 접근을 허락하지 않기 때문입니다. 켜려면 두 변수를 직접 줍니다. 예: `EXPO_PUBLIC_NAITE_QUOTES=yahoo-unofficial EXPO_PUBLIC_NAITE_SEARCH=yahoo-unofficial npx expo start`. 환율은 Yahoo에서 받지 않습니다.
 - `frankfurter`는 공개 API(frankfurter.dev)입니다. 키가 없고, 유료 앱을 포함한 앱에서 쓰는 것을 허락하며, 출처 표기는 필수가 아니지만 권합니다(2026-12-09 확인). 요청은 `GET https://api.frankfurter.dev/v2/rates?base=KRW&quotes=USD,JPY,EUR` 하나이고, 통화 코드 말고는 아무것도 담지 않으며 따로 붙이는 헤더도 없습니다(`src/services/prices/frankfurter.ts`). 응답은 받는 자리에서 검사합니다(알려진 통화, 유한한 양수, 그럴듯한 기준일, 범위). 자동으로는 6시간에 한 번까지, 실패하면 15분 뒤에 다시 묻고(`fxRefreshDue`), 홈의 새로고침은 바로 묻습니다.
 - `EXPO_PUBLIC_NAITE_RELEASE=store`인 빌드는 비공식 출처를 거부합니다. 앱은 시작할 때 `assertReleasable`에서 오류를 내고, EAS 빌드는 `eas-build-post-install` 단계의 `scripts/check-release.mjs`에서 멈춥니다. `eas.json`의 `preview`와 `production`은 `store`, 가격 `manual`, 환율 `frankfurter`, 검색 `off`를 고정합니다.
 - 읽을 수 없는 값(예: `EXPO_PUBLIC_NAITE_QUOTES=yahoo`)은 그 칸을 요청 없음(`manual`/`off`)으로 두고 그 사실을 남깁니다. `npm run check:release`와 `npm run site`는 그때 1로 끝납니다.
 - 시세를 받던 빌드에서 기본 빌드로 바꿔도 데이터는 그대로입니다. 받아 온 가격(`source: 'live'`)은 마지막 가격과 그 날짜로 남고, "가격" 버튼과 "가격 한꺼번에 입력"으로 고칩니다. 스키마는 바뀌지 않습니다.
-- 안내 문서(시세·데이터 안내, 개인정보 처리방침, 상표 안내)와 `site/`의 문장은 이 설정에서 만들어집니다(`sourceFacts`). 설정을 바꾸면 `npm run site`를 다시 돌립니다.
+- `EXPO_PUBLIC_NAITE_SYNC=firebase`는 세 값(`API_KEY`, `PROJECT_ID`, `LOCATION`)이 모두 맞아야 켜집니다. 하나라도 없거나 모양이 틀리면 동기화는 꺼진 채이고 `npm run check:release`와 `npm run site`가 1로 끝납니다. 위치는 앱이 아는 것(`FIRESTORE_LOCATIONS`)만 받습니다. Web API 키는 비밀이 아니라서(Firebase 안내) 번들에 들어가도 되지만, `site/`의 기록용 메타에는 넣지 않습니다.
+- 안내 문서(시세·데이터 안내, 개인정보 처리방침, 이용약관, 상표 안내)와 `site/`의 문장은 이 설정에서 만들어집니다(`sourceFacts`). 설정을 바꾸면 같은 환경 변수로 `npm run site`를 다시 돌립니다. 동기화를 켜면 계정, 국외 이전, 계정 삭제(`privacy.html#account-deletion`) 절이 더해지고, 끄면 지금 문장 그대로입니다.
 
 가격을 넣는 곳:
 
@@ -190,9 +196,9 @@ src/
   app/            expo-router 라우트. 화면을 조립만 함 (탭 4개 + 모달 시트: 기록, 계획, 종목, 종목 상세(`/holding?symbol=`), 가격, 설정, 관리, 정보, 문의, 안내 문서, 라이선스)
   config/         바꿀 일이 있는 고정 값 한 곳 (legal.ts: 저작권자, 문의 메일, 첫 해, 시행일. demo.ts: 웹 체험판 여부)
   domain/         순수 TypeScript. React/Expo import 금지 (eslint가 막음)
-  store/          zustand 스토어(ledger, prices, lock)와 파생 훅
-  services/       바깥 세계: 시세(PriceProvider), 종목 검색(instruments), 저장소(암호화), 생체 인증
-  features/       화면 단위 조각(home, ledger, taxonomy, invest, future, plans, instruments, glossary, legal, charts, security, settings, navigation, backup)
+  store/          zustand 스토어(ledger, prices, lock, sync)와 파생 훅
+  services/       바깥 세계: 시세(PriceProvider), 종목 검색(instruments), 저장소(암호화), 생체 인증, 동기화(sync: Firebase REST)
+  features/       화면 단위 조각(home, ledger, taxonomy, invest, future, plans, instruments, glossary, legal, charts, security, settings, navigation, backup, sync)
   ui/             shadcn 이름을 딴 프리미티브와 디자인 토큰
   strings/ko.ts   모든 한국어 문구
   lib/            포맷터, id, ASCII JSON, 저작권 연도·문의 메일 링크(legal.ts), 라이선스 목록 정리(licenses.ts), 나이테 마크 도형(naite-mark.ts)
@@ -278,6 +284,7 @@ v1 → v2:
 ## 보안/개인정보
 
 - 저장 위치: 기록 전체는 기기 앱 샌드박스의 AsyncStorage에 하나의 블롭으로 저장됩니다. iOS/Android에서는 AES-256-GCM(expo-crypto)으로 암호화하고, 키는 expo-secure-store(iOS 키체인 `WHEN_UNLOCKED`)에 둡니다. 웹 미리보기는 브라우저 localStorage에 암호화 없이 저장하며 설정 화면에 그렇게 표시합니다. 네이티브에서 암호화되지 않았거나 풀 수 없는 블롭은 믿지 않고 `<키>.unreadable.<시각>`으로 옮겨 둔 뒤 빈 상태로 시작합니다(다음 저장이 원본을 덮어쓰지 않도록). 설정의 "모든 데이터 삭제"는 원장과 함께 이 사본들, `naite-ledger.v1.backup`, 불러오기 전에 둔 사본 `naite-ledger.before-restore`도 지웁니다(`removeLedgerCopies`, `naite-ledger.` 접두어 전부). 앱 잠금 설정, 첫 실행 안내 상태(`naite-onboarding`), 마지막 백업 시각(`naite-backup`, 시각 하나)은 남깁니다.
+- 동기화를 켠 빌드에서 로그인하면 Firebase에 이메일 주소, 비밀번호(Authentication이 받음), 동기화 암호로 잠근 기록이 더 나갑니다. 동기화 암호와 데이터 키는 기기 밖으로 나가지 않습니다. 아래 "기기 간 동기화"를 봅니다.
 - 기기 밖으로 나가는 것: 기본 빌드(스토어 빌드)는 "환율 자동으로 받기"가 켜져 있는 동안 Frankfurter에 `GET https://api.frankfurter.dev/v2/rates?base=KRW&quotes=USD,JPY,EUR`만 보냅니다(통화 코드뿐, 기록·금액·종목·기기 정보 없음, 따로 붙이는 헤더 없음). 받는 쪽은 여느 요청처럼 IP 주소를 봅니다. Frankfurter는 개인정보, IP 주소, 요청 주소를 모으거나 기록하지 않고 앞단의 Cloudflare는 전체 트래픽 통계만 낸다고 밝힙니다. 스위치를 끄거나 `EXPO_PUBLIC_NAITE_FX=manual`로 빌드하면 아무것도 보내지 않습니다. 가격은 사용자가 넣고, 종목 검색은 기기 안 목록에서만 합니다. 개발·개인용으로 시세 출처를 켠 빌드(위 "가격과 시세 출처 설정")만 종목 코드와 영문·숫자 검색어를 더 보내고, 한글이 들어간 검색어, 금액, 수량, 기록 id, 기기 정보, 쿠키는 보내지 않습니다(`credentials: 'omit'`). 광고, 분석, 추적 SDK는 없습니다.
 - 네트워크: HTTPS만 허용(코드에서 확인, app.json에 ATS/평문 예외 없음. 생성되는 네이티브 프로젝트는 Expo SDK 58 템플릿 기본값을 따릅니다: iOS `NSAllowsArbitraryLoads=false` + 개발 서버용 `NSAllowsLocalNetworking=true`, Android는 debug 변형에만 평문 허용), 8초 타임아웃, 응답 크기 제한, 모든 응답을 `PriceProvider` 경계에서 검증합니다. 요청한 코드와 다른 심볼, 원화/달러가 아닌 통화, 유한하지 않거나 0 이하이거나 범위를 벗어난 가격, 이상한 시각은 버리고, 이름 문자열은 제어 문자를 지운 뒤 60자로 자릅니다. 원격 문자열은 텍스트로만 그립니다.
 - 입력: 모든 숫자는 폼 경계(`entry-form-model`, `plan-form-model`, `validate.ts`)에서 파싱하고 범위를 확인합니다. NaN, 음수, 비정상적으로 큰 값은 원장에 들어가지 않습니다.
@@ -339,6 +346,74 @@ v1 → v2:
 - 봉투(머리글, 암호화 방식)가 바뀌면 `BACKUP_FORMAT_VERSION`을 올리고, `readBackup`에 예전 버전을 읽는 갈래를 남깁니다(예전 파일은 계속 열려야 함). `KEY_INFO`/`CHECK_INFO`의 `v1` 문자열과 `headerBytes`의 필드 순서는 버전마다 고정입니다.
 - 반복 횟수만 올릴 때는 `BACKUP_KDF_ITERATIONS`만 바꿉니다(파일에 적히므로 버전 그대로). 읽기 상한 `ITERATIONS_RANGE.max`보다 작아야 합니다.
 - 테스트: `src/domain/backup.test.ts`(왕복, 틀린 암호와 손상 구분, 머리글 변조, 새 버전 거절, 합치기 두 번), `pbkdf2.test.ts`, `csv.test.ts`, `src/features/backup/report-html.test.ts`.
+
+## 기기 간 동기화
+
+선택 기능입니다. 기본 빌드와 웹 체험판에는 없습니다(`EXPO_PUBLIC_NAITE_SYNC=off`, `eas.json`과 `npm run demo`가 고정). 켠 빌드에서도 로그인하기 전에는 요청을 하나도 보내지 않고, 다른 기능은 그대로입니다. 켜는 방법은 위 "가격과 시세 출처 설정"의 표와 [`docs/release-checklist.md`](docs/release-checklist.md)의 "기기 간 동기화를 켜고 낼 때"에 있습니다.
+
+- 하는 일: 이메일과 비밀번호로 로그인한 기기들이 같은 기록을 씁니다. 기록은 기기에서 **동기화 암호**로 잠근 뒤 Firebase(Cloud Firestore)에 올라가서, 운영자도 내용을 볼 수 없습니다. 동기화 암호는 로그인 비밀번호와 따로입니다. 잊으면 서버 사본은 되살릴 수 없고, 앱은 동기화 암호를 정하기 전에 이것을 먼저 알립니다.
+- 같이 쓰는 것(`src/domain/sync/shared.ts`): 기록, 계획, 종목, 가격, 분류, 태그, 즐겨찾기, 시작 현금, 예상 자산의 가정. 기기마다 따로인 것: 앱 잠금, 금액 숨기기, 기록 목록 접기, 환율 자동으로 받기, 받은 참고 환율, 다음 기록의 기본값.
+- 화면: 설정 → "기기 간 동기화"(`/sync`, `src/features/sync/`). 동기화가 없는 빌드에는 이 항목이 없고, `/sync`로 들어오면 홈으로 돌아갑니다. 순서는 로그인 또는 계정 만들기(비밀번호 재설정 메일) → 동기화 암호 정하기(이 계정에서 처음) 또는 넣기(다른 기기) → 상태와 관리입니다. 상태는 "동기화됨 · 시각", "동기화 중", "오프라인", 오류와 다시 시도, 그리고 "지금 동기화" 버튼입니다. 관리에는 동기화 암호 바꾸기, 로그아웃(이 기기의 기록을 남기거나 지우기), 계정 삭제(비밀번호를 한 번 더 넣으면 서버 데이터를 먼저 지우고 계정을 지움, 이 기기의 기록은 남김)가 있습니다. 동기화 암호를 잊었으면 "서버 데이터를 지우고 새 암호로 시작"으로 이 기기의 기록에서 다시 시작합니다. 로그인한 동안 백업을 "전체 바꾸기"로 불러오거나 모든 데이터를 지우면, 다른 기기와 서버에도 그대로 옮겨 간다고 먼저 알립니다.
+- 언제 맞추는지: 로그인하거나 동기화 암호를 넣은 직후, 앱이 앞으로 올 때, 기록을 바꾸고 4초 뒤(그사이 또 바꾸면 미룸, `CHANGE_DELAY_MS`), "지금 동기화". 오프라인이면 1분 뒤에 다시 합니다. 한 번에 하나만 돌고, 도는 동안 생긴 요청은 끝난 뒤 한 번 더 돕니다. 같은 실행을 몇 번 해도 결과는 같습니다.
+
+### 서버에 두는 것 (`src/domain/sync/envelope.ts`)
+
+```
+users/{uid}/sync/key          { v, keyId, kdf, iterations, salt, nonce, wrapped }  데이터 키를 동기화 암호로 잠근 것
+users/{uid}/sync/head         { v, gen, keyId, nonce, size, chunks, history }      지금 사본(세대)이 무엇이고 몇 조각인지
+users/{uid}/chunks/{gen}-{i}  { data }                                             사본 암호문의 i번째 조각
+```
+
+- 데이터 키는 계정마다 한 번 만드는 32바이트 난수입니다. 동기화 암호는 이 키만 잠급니다. `KEK = HMAC-SHA256(PBKDF2-HMAC-SHA256(NFC로 맞춘 암호, 소금 16바이트, 600,000번), "naite-sync v1 key wrap")`, `wrapped = AES-256-GCM(KEK, 데이터 키)`. 그래서 암호를 바꾸면 `key` 문서만 다시 쓰고, 새 기기는 암호만 있으면 됩니다. PBKDF2와 AES-GCM은 암호 백업과 같은 구현(`src/domain/pbkdf2.ts`, `src/services/backup-crypto.ts`)입니다.
+- 사본은 같이 쓰는 부분을 `{ ledgerVersion, data }` UTF-8 JSON으로 만들어 데이터 키로 AES-256-GCM 암호화한 것입니다. GCM마다 uid, 키 id, 사본이면 세대와 크기를 추가 인증 데이터로 넣어서, 다른 계정으로 옮긴 문서나 다른 세대의 조각은 열리지 않습니다.
+- 서버가 보는 것은 암호문, 난수 id, 크기, 조각 수, 반복 횟수와 소금뿐입니다. 이메일 주소와 uid는 Firebase Authentication이 압니다.
+- 조각은 900,000바이트 이하(Firestore 문서 한도 1 MiB 안), 7개까지(한 번의 커밋이 10 MiB 안)입니다. 사본이 약 6.3MB를 넘으면 "너무 커요"로 멈춥니다. 테스트는 9,000건 원장(여러 조각)으로 합니다.
+- `v`는 봉투 버전입니다. 앱이 모르는 새 버전은 추측해 읽지 않고 "새 버전 앱에서 쓴 데이터"로 멈춥니다. 반복 횟수는 `key` 문서에 적히므로 나중에 올려도 됩니다(읽을 때는 100,000–5,000,000만 받음).
+- `firestore.rules`가 계정마다 자기 `users/{uid}/...`만 읽고 쓰게 하고, 문서마다 위 모양과 크기만 받습니다(필드 이름과 개수, 바이트 길이, id 모양, 조각은 한 번 쓰면 바꿀 수 없음). 그 밖의 경로는 모두 막힙니다.
+
+### 합치기 (`src/domain/sync/merge.ts`, `engine.ts`)
+
+- 기기는 마지막으로 서버와 맞춘 사본(base)을 기억합니다. 한 번 돌 때 서버의 head를 읽고, base·이 기기·서버를 세 갈래로 합쳐서 서버와 다르면 새 세대로 씁니다. 쓸 때는 읽은 head의 `updateTime`(없었으면 "아직 없음")을 전제 조건으로 걸어서, 그사이 다른 기기가 썼으면 거절되고 다시 읽어 합칩니다. 덮어쓰지 않습니다.
+- 기록마다 id로 정합니다. 한쪽만 바꿨으면 그쪽(지운 것도 그대로라 되살아나지 않음), 양쪽이 같게 바꿨으면 그것, 다르게 바꿨으면 지금 맞추는 기기의 것을 남기고 충돌로 셉니다(상태 화면이 건수를 알림). 한쪽에서 지우고 다른 쪽에서 고쳤으면 고친 것을 남깁니다. 고친 내용이 지우기에 묻히지 않게 하려는 것입니다. 가격은 더 새 것을 남깁니다.
+- 어디서 멈춰도 괜찮게: 기록이나 base를 바꾸기 전에 옮겨 갈 세대를 journal에 적습니다. 기록을 디스크에 쓴 뒤 base를 옮기고, journal은 마지막에 지웁니다. 다음 실행이 journal을 먼저 정리하므로(그 세대가 서버에 있으면 다시 적용, 없으면 버림) 다시 돌리면 같은 결과로 모입니다. 응답을 못 받은 쓰기도 head의 `history`(최근 16세대)로 알아봅니다.
+- 지운 것이 되살아나지 않게: 기록을 남기고 로그아웃하면 base도 남겨서, 다시 로그인했을 때 그동안 바뀐 것을 바르게 합칩니다. 로그인하지 않은 동안 백업 불러오기, 샘플 데이터, 모든 데이터 삭제로 기록을 통째로 바꾸면 base를 버립니다(바뀐 기록을 "지운 것"으로 읽지 않게). 다른 기기에서 동기화 암호를 새로 정했거나 데이터를 지운 뒤에는 예전 키를 가진 기기가 서버에 쓰지 않고 동기화 암호를 다시 묻습니다.
+
+### 기기에 두는 것
+
+- 로그인 정보(uid, 이메일, 갱신 토큰)와 데이터 키: iOS·Android는 expo-secure-store의 `naite.sync.session.v1`, `naite.sync.key.v1`(`WHEN_UNLOCKED_THIS_DEVICE_ONLY`라 기기 백업으로 다른 기기에 옮겨지지 않음)에 둡니다. iOS 키체인 항목은 앱을 지워도 남을 수 있습니다. 다시 설치했을 때 어떻게 되는지는 기기에서 확인하지 않았습니다.
+- 웹: expo-secure-store가 웹을 지원하지 않아서 같은 정보를 브라우저 localStorage에 암호화하지 않고 둡니다. 동기화 화면이 웹에서 그렇게 알리고, 여러 사람이 쓰는 컴퓨터에서는 로그인하지 말라고 합니다. 개인정보 처리방침에도 적혀 있습니다.
+- 마지막으로 맞춘 사본 `naite-sync.base`와 journal `naite-sync.journal`은 원장과 같은 저장소(`ledgerStorage`, 네이티브는 같은 방식으로 암호화)에, 마지막 동기화 시각 `naite-sync.synced-at`은 그냥 AsyncStorage에 둡니다. 로그아웃하며 기록을 지우면 base도 지웁니다.
+- 원장 스키마는 바뀌지 않았습니다. 대신 저장소 쓰기를 키마다 한 줄로 세웠습니다(`src/lib/write-lane.ts`). 암호화하는 쓰기 두 개가 순서를 바꿔 끝나 오래된 쪽이 남을 수 있던 경합을 막고, 동기화가 기록을 디스크에 쓴 뒤에 base를 옮길 수 있게 합니다(`flushLedgerWrites`).
+
+### 네트워크 (`src/services/sync/`)
+
+- Firebase JS SDK 없이 REST로 부릅니다. Authentication은 `identitytoolkit.googleapis.com`(`accounts:signUp`, `accounts:signInWithPassword`, `accounts:sendOobCode`, `accounts:delete`)과 `securetoken.googleapis.com`(토큰 갱신), 데이터는 `firestore.googleapis.com`(문서 읽기, `:batchGet`, `:commit`, 조각 목록)입니다. 새 의존성이 없고 Expo Go에서 돌며, 응답은 받는 자리에서 모양을 검사합니다(`auth.ts`, `firestore.ts`).
+- HTTPS만, 쿠키 없음(`credentials: 'omit'`), 응답 크기 제한과 타임아웃이 있습니다. 평문 http는 개발용 에뮬레이터 주소에만 갑니다. 기록 내용, 이메일, 토큰을 로그에 남기지 않습니다.
+- ID 토큰은 만료 5분 전에 갱신하고, 401이면 한 번 강제로 갱신한 뒤 다시 묻습니다. 갱신이 거절되면(비밀번호가 바뀌었거나 계정이 지워짐) 로그아웃 상태로 돌아가 그렇게 알립니다. 이 기기의 기록은 그대로입니다.
+
+### 키 만드는 시간
+
+동기화 암호로 키를 만드는 일(PBKDF2 600,000번)은 동기화 암호를 정하거나 넣거나 바꿀 때만 합니다. 평소 동기화는 기기에 둔 데이터 키를 씁니다. 그동안 진행 막대를 보여 줍니다. 2026-12-16에 잰 값입니다(임시 화면으로 세 번씩).
+
+- iPhone 17e 시뮬레이터(iOS, Hermes, Expo Go, Apple M5 Pro Mac): 12.1초, 11.2초, 10.1초. 네이티브는 순수 TS PBKDF2라 느립니다.
+- 웹(헤드리스 Chromium 159, 같은 Mac, WebCrypto): 46ms, 37ms, 36ms.
+- 실제 iPhone과 Android에서는 재지 않았습니다.
+
+### 로컬에서 써 보기
+
+Firebase 프로젝트 없이 화면 전체를 써 볼 수 있습니다.
+
+```bash
+npm run fake-firebase -- --auth 9399 --firestore 9398   # 이 컴퓨터에서만 도는 대역 서버. 끄면 계정이 모두 사라짐
+EXPO_PUBLIC_NAITE_SYNC=firebase EXPO_PUBLIC_NAITE_FIREBASE_API_KEY=fake-api-key-0123456789 \
+EXPO_PUBLIC_NAITE_FIREBASE_PROJECT_ID=naite-fake EXPO_PUBLIC_NAITE_FIREBASE_LOCATION=asia-northeast3 \
+EXPO_PUBLIC_NAITE_FIREBASE_AUTH_EMULATOR=127.0.0.1:9399 EXPO_PUBLIC_NAITE_FIREBASE_FIRESTORE_EMULATOR=127.0.0.1:9398 \
+npx expo start --port 8099
+```
+
+- 대역 서버(`src/services/sync/fixtures/fake-firebase.ts`)는 테스트가 쓰는 것과 같은 코드입니다. Firebase 에뮬레이터가 아닙니다. 메일은 보내지 않습니다.
+- Cloud Firestore 에뮬레이터로 클라이언트와 규칙을 확인하려면 Java가 필요합니다. 방법은 `src/services/sync/firestore.emulator.test.ts` 맨 위에 있고, 에뮬레이터가 없으면 이 테스트는 건너뜁니다. `firebase-tools`가 있으면 `firebase.json`으로 `firebase emulators:start`를 쓸 수도 있습니다.
+- 테스트: `src/domain/sync/*.test.ts`(합치기, 봉투, 실행, 상태), `src/services/sync/*.test.ts`(REST 모양, 토큰 갱신, 두 기기가 REST로 모이기, 큰 원장), `src/store/sync-controller.test.ts`(로그인하지 않으면 요청 없음, 틀린 동기화 암호는 아무것도 바꾸지 않음, 오프라인 편집이 모임, 로그아웃과 계정 삭제).
 
 ## 접근성/마크업 규칙
 
@@ -466,7 +541,8 @@ v1 → v2:
 - 기록 추가 버튼은 iOS 27 시뮬레이터와 웹에서만 확인했습니다. iOS 26 미만과 Android도 같은 코드지만, 탭 바 위치를 아래 안전 영역으로 읽는 부분(Android는 화면이 이미 탭 바 위에서 끝남)은 기기에서 확인하지 않았습니다. 버튼은 시스템 글자 크기를 따라 커지지 않습니다(이름은 스크린 리더가 읽음).
 - 스크롤하면 숨는 아래쪽: iOS 26 이상에서 줄어든 탭 바가 언제 다시 커질지는 시스템이 정하고 앱은 그 상태를 읽을 수 없습니다. 그래서 천천히 끌어 올리거나 끝에 닿았을 때 기록 추가만 먼저 돌아와 줄어든 탭 바 위에 떠 있을 수 있습니다. 반대로 줄어든 탭 바를 눌러 키우면 다음에 위로 스크롤할 때까지 기록 추가가 숨은 채입니다. Switch Control은 React Native가 알려 주지 않아 숨김을 막지 못합니다. 숨은 버튼은 트리에 남지만 눌리지 않게 해 두었습니다. 이 동작은 iPhone 17e 시뮬레이터와 웹(헤드리스 Chromium)에서만 확인했습니다. VoiceOver를 켠 상태, iOS 26 미만, Android는 확인하지 않았습니다.
 - 가격 한꺼번에 입력의 다음 버튼은 키패드에 다음 키가 없는 곳(iOS 26 미만)에만 나옵니다. iOS 26 미만 기기는 이 작업에서 확인하지 않았고(웹에서 버튼이 나오는 것만 확인), iOS 27 시뮬레이터에서는 키보드의 다음 키가 하나만 보이는 것을 확인했지만 그 키를 손으로 눌러 보지는 않았습니다.
-- 여러 기기 동기화는 없습니다. 기기를 옮길 때는 백업 파일로 옮깁니다.
+- 기본 빌드에는 기기 간 동기화가 없습니다. 기기를 옮길 때는 백업 파일로 옮깁니다. 동기화를 켠 빌드는 아직 실제 Firebase 프로젝트에서 돌려 보지 않았습니다. Firestore 규칙과 REST 클라이언트는 Cloud Firestore 에뮬레이터(v1.22.0)에서, Authentication은 대역 서버에서만 확인했습니다(Auth 에뮬레이터는 `firebase-tools`가 필요해서 쓰지 않음). Android에서는 돌려 보지 않았습니다.
+- 동기화: 두 기기에서 같은 기록을 다르게 고치면 나중에 맞춘 기기의 것이 남습니다(건수는 알림). 동기화 암호를 잊으면 서버 사본은 되살릴 수 없습니다. 한 기기가 동기화하는 바로 그 순간 다른 기기가 "서버 데이터를 지우고 새 암호로 시작"을 하면, 드물게 예전 키로 잠근 세대가 남아 다른 기기들이 동기화 암호를 계속 묻습니다. 그때는 "서버 데이터를 지우고 새 암호로 시작"을 한 번 더 하면 풀립니다(키 문서 확인과 커밋 사이의 틈, `engine.ts`).
 - 백업 파일 고르기(시스템 파일 선택 화면)와 공유 화면에서 저장할 곳을 고르는 단계는 iOS 시뮬레이터에서 손으로 확인하지 않았습니다(선택 결과를 대신 넣어 흐름을 확인). Android는 이 작업에서 실기기/에뮬레이터로 확인하지 않았습니다. Android의 PDF 배율(`PRINT_ZOOM = 1`)도 확인하지 않았습니다.
 - 공유 화면이 닫혀도 파일을 실제로 저장했는지는 앱이 알 수 없어서, 공유 화면이 닫히면 "마지막 백업"으로 기록합니다.
 - Expo Go는 앱의 스플래시와 홈 화면 아이콘을 보여 주지 않습니다(불러오는 동안 Expo Go 자신의 화면에 앱 이름만 나옴). 새 아이콘과 스플래시는 개발 빌드나 배포 빌드에서만 보이며, 이 작업에서는 그런 빌드를 만들지 않아 기기에서 확인하지 못했습니다(생성된 PNG만 확인).
