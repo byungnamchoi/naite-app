@@ -86,6 +86,8 @@ function page(c: SiteChrome, file: string, title: string, body: string): string 
 <meta name="color-scheme" content="light dark">
 ${meta}
 <title>${escapeHtml(title)}</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 ${css(c)}
 </style>

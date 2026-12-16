@@ -64,7 +64,11 @@ describe('renderDocPage', () => {
   });
 
   it('needs nothing from outside: no script, no remote stylesheet, image or font', () => {
-    expect(html).not.toMatch(/<script|<link|<img|<iframe|@import|url\(/i);
+    expect(html).not.toMatch(/<script|<img|<iframe|@import|url\(/i);
+    expect(html.match(/<link[^>]*>/g)).toEqual([
+      '<link rel="icon" type="image/png" href="favicon.png">',
+      '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
+    ]);
     expect(html).not.toMatch(/(src|href)="(https?:)?\/\//i);
   });
 

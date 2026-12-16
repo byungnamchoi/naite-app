@@ -150,7 +150,7 @@ Xcode 27에는 Simulator.app이 없어서 `npm run ios`가 Expo Go 설치와 번
 
 ## 웹 안내 페이지 (`site/`)
 
-`npm run site`(`scripts/build-site.mjs`)가 앱과 같은 문구로 `site/`에 정적 페이지 네 개를 씁니다: `index.html`(문서 목록과 문의 메일), `privacy.html`, `terms.html`, `investing.html`. 스크립트 없음, 바깥 자원 없음, `lang="ko"`, 밝은·어두운 테마(`prefers-color-scheme`), 인쇄 스타일. 다시 돌려도 네 파일만 새로 씁니다. `src/features/legal/site.test.ts`는 커밋된 `site/`가 지금 문구로 만든 결과와 다르면 실패합니다.
+`npm run site`(`scripts/build-site.mjs`)가 앱과 같은 문구로 `site/`에 정적 페이지 네 개를 씁니다: `index.html`(문서 목록과 문의 메일), `privacy.html`, `terms.html`, `investing.html`. 같은 폴더에 탭 아이콘(`favicon.png`)과 홈 화면 아이콘(`apple-touch-icon.png`, 앱 아이콘)도 복사하고 각 페이지가 이 둘을 가리킵니다. 스크립트 없음, 바깥 자원 없음, `lang="ko"`, 밝은·어두운 테마(`prefers-color-scheme`), 인쇄 스타일. 다시 돌려도 이 여섯 파일만 새로 씁니다. `src/features/legal/site.test.ts`는 커밋된 `site/`가 지금 문구로 만든 결과와 다르면 실패합니다.
 
 올리기(예: GitHub Pages):
 
