@@ -120,7 +120,10 @@ ${c.footer.map((l) => `<p>${escapeHtml(l)}</p>`).join('\n')}
 /** One notice: its title as h1, the effective date and summary, then an h2 section per part. */
 export function renderDocPage(c: SiteChrome, file: string, pageTitle: string, doc: LegalDoc, effective: string): string {
   const sections = doc.sections
-    .map((s) => `<section>\n<h2>${escapeHtml(s.heading)}</h2>\n${s.body.map(block).join('\n')}\n</section>`)
+    .map(
+      (s) =>
+        `<section${s.id ? ` id="${escapeHtml(s.id)}"` : ''}>\n<h2>${escapeHtml(s.heading)}</h2>\n${s.body.map(block).join('\n')}\n</section>`,
+    )
     .join('\n');
   const body = `<article>
 <h1>${escapeHtml(doc.title)}</h1>

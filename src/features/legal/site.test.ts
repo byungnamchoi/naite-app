@@ -6,7 +6,7 @@ import type { DataSources } from '@/config/data-sources';
 import { DEFAULT_SOURCES, LOCAL_SOURCES, PERSONAL_YAHOO_SOURCES } from '@/config/data-sources';
 import { LEGAL, SITE_DOCS, SITE_PAGES } from '@/config/legal';
 import { escapeHtml } from '@/lib/legal-html';
-import { ko } from '@/strings/ko';
+import { ACCOUNT_DELETION_ID, ko } from '@/strings/ko';
 
 import type { ListingSummary } from './facts';
 import { buildSourceFacts } from './facts';
@@ -81,7 +81,9 @@ describe('site pages follow the build', () => {
     expect(privacy).toContain('Google Firebase에 다음만 보내요');
     expect(privacy).toContain('개인정보의 국외 이전');
     expect(privacy).toContain('Google Cloud asia-northeast3 지역');
-    expect(privacy).toContain('계정과 동기화 데이터 지우기');
+    // Google Play's account-deletion link points here, without the app.
+    expect(privacy).toContain(`<section id="${ACCOUNT_DELETION_ID}">\n<h2>계정과 동기화 데이터 지우기</h2>`);
+    expect(privacy).toContain(`${LEGAL.contactEmail}로 ‘나이테 계정 삭제’를 요청해 주세요`);
     // The Web API key is not a secret, but the published pages have no use for it.
     for (const html of Object.values(pages)) expect(html).not.toContain(API_KEY);
   });

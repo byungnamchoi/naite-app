@@ -17,7 +17,8 @@ import type { AuthProblem } from '@/services/sync/auth';
 
 /** Long-form notices: a paragraph is a string, a bulleted list is an array of strings. */
 export type LegalBlock = string | readonly string[];
-export type LegalSection = { heading: string; body: readonly LegalBlock[] };
+/** `id` makes the section linkable from outside (privacy.html#id); give it only where a store needs a link. */
+export type LegalSection = { heading: string; id?: string; body: readonly LegalBlock[] };
 export type LegalDoc = { title: string; summary: string; sections: readonly LegalSection[] };
 /** Values the notices quote, read from config and bundled data so the text never goes stale. */
 export type LegalVars = {
@@ -53,6 +54,8 @@ const FX_SWITCH = '환율 자동으로 받기';
 
 /** The sync screen, named the same in 설정 and the notices. */
 const SYNC_TITLE = '기기 간 동기화';
+/** The anchor of the account-deletion section in privacy.html. */
+export const ACCOUNT_DELETION_ID = 'account-deletion';
 
 /** What a remote source receives, short (설정) and in full (개인정보 처리방침). */
 const SENT_SHORT = {
@@ -164,6 +167,8 @@ function syncPrivacySections(s: SyncFacts, email: string): LegalSection[] {
     },
     {
       heading: '계정과 동기화 데이터 지우기',
+      // Google Play's account-deletion link: privacy.html#account-deletion (docs/release-checklist.md).
+      id: ACCOUNT_DELETION_ID,
       body: [
         [
           `앱에서: 설정 → ‘${SYNC_TITLE}’ → ‘계정 삭제’. 비밀번호를 한 번 더 넣으면 서버의 동기화 데이터를 먼저 지우고 계정을 지워요. 이 기기의 기록은 남아요.`,
