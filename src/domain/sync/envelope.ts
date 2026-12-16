@@ -72,6 +72,8 @@ export type HeadEnvelope = {
 export type DataKey = { keyId: KeyId; key: Uint8Array };
 
 const ID_RE = /^[A-Za-z0-9_-]{22}$/;
+/** A generation or key id as this app makes them. */
+export const isSyncId = (x: unknown): x is string => typeof x === 'string' && ID_RE.test(x);
 const randomId = (crypto: BackupCrypto) => toBase64(crypto.randomBytes(16)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export const newGen = (crypto: BackupCrypto) => randomId(crypto) as Gen;
 
@@ -83,7 +85,7 @@ export const chunkId = (gen: Gen, i: number) => `${gen}-${i}`;
 type Rec = Record<string, unknown>;
 const isBytes = (x: unknown, n?: number): x is Uint8Array => x instanceof Uint8Array && (n === undefined || x.length === n);
 const isInt = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max;
-const isId = (x: unknown): x is string => typeof x === 'string' && ID_RE.test(x);
+const isId = isSyncId;
 
 export type EnvelopeRead<T> = { ok: true; value: T } | { ok: false; problem: 'damaged' | 'newer' };
 
@@ -214,8 +216,7 @@ export type Opened = { ok: true; shared: SharedLedger } | { ok: false; problem: 
 /**
  * The snapshot `head` describes, from its chunks in order. 'other-key': sealed with a data key
  * this device does not hold (the sync data was started over on another device). 'damaged': the
- * chunks do not fit the head or fail to authenticate, including chunks read in the middle of
- * another device's write; reading again settles that.
+ * chunks do not fit the head or fail to authenticate.
  */
 export async function openSnapshot(
   head: HeadEnvelope,
