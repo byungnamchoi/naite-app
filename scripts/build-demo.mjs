@@ -9,7 +9,8 @@
 // The contents of --out go to <origin><base>/. Steps:
 // 1. `expo export --platform web` with NAITE_WEB_BASE_URL=<base> (app.config.ts → experiments.baseUrl)
 //    and the store build's data sources plus EXPO_PUBLIC_NAITE_DEMO=1.
-// 2. index.html gets noindex and share tags (title, description, image); og.png is the app icon.
+// 2. index.html gets noindex, share tags (title, description, image) and the home screen icon;
+//    og.png and apple-touch-icon.png are the app icon.
 // 3. Every route gets its own copy of index.html (ledger.html, legal/privacy.html, ...), so a
 //    reload or a shared deep link is answered with the app, not the host's 404. The router reads
 //    the address once the script loads.
@@ -72,6 +73,8 @@ const { ko } = await import('../src/strings/ko.ts');
 const { LEGAL_DOCS } = await import('../src/config/legal.ts');
 
 copyFileSync(join(root, 'assets/images/icon.png'), join(out, 'og.png'));
+// Safari's "Add to Home Screen" takes this as the icon and scales it down; it is opaque, as iOS wants.
+copyFileSync(join(root, 'assets/images/icon.png'), join(out, 'apple-touch-icon.png'));
 const attr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const meta = [
   ['name', 'robots', 'noindex'],
@@ -86,8 +89,10 @@ const meta = [
   ['property', 'og:image:height', '1024'],
   ['property', 'og:image:alt', ko.demo.pageTitle],
   ['name', 'twitter:card', 'summary'],
+  ['name', 'apple-mobile-web-app-title', ko.demo.pageTitle],
 ]
   .map(([key, name, content]) => `<meta ${key}="${name}" content="${attr(content)}">`)
+  .concat(`<link rel="apple-touch-icon" href="${appUrl}apple-touch-icon.png">`)
   .join('\n');
 const indexPath = join(out, 'index.html');
 const html = readFileSync(indexPath, 'utf8').replace('</head>', `${meta}\n</head>`);
