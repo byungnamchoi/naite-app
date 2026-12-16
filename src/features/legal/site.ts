@@ -19,6 +19,14 @@ import { buildSourceFacts } from './facts';
 export const SOURCES_META = 'naite-sources';
 
 /**
+ * The settings as the pages record them. The Firebase Web API key is not a secret (the app
+ * carries it), but the text does not depend on it, so the published pages leave it out.
+ */
+export function recordedSources(s: DataSources): DataSources {
+  return s.sync === 'off' ? s : { ...s, sync: { ...s.sync, firebase: { ...s.sync.firebase, apiKey: '' } } };
+}
+
+/**
  * Every page in site/, by file name. The copyright year is the effective date's year, not
  * today's, so the same settings always give the same bytes.
  */
@@ -32,7 +40,7 @@ export function buildSite(sources: DataSources, listing: ListingSummary | null):
     navLabel: ko.site.nav,
     nav: docs.map((d) => ({ file: d.file, label: d.doc.title })),
     footer: [ko.footer.notice, copyrightLine(LEGAL.holder, copyrightYears(LEGAL.firstYear, Number(LEGAL.effectiveDate.slice(0, 4))))],
-    meta: { [SOURCES_META]: JSON.stringify(sources) },
+    meta: { [SOURCES_META]: JSON.stringify(recordedSources(sources)) },
     palettes: themes,
   };
   const effective = ko.legal.effective(formatYmd(LEGAL.effectiveDate));

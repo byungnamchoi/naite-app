@@ -15,6 +15,20 @@ import {
 } from './data-sources';
 
 const LISTING = { date: '2026년 12월 8일', source: 'KIS master files', count: 3972 };
+// A made-up project: the shapes of a Web API key and a project id, not real ones.
+const FIREBASE = {
+  apiKey: 'AIzaTestKeyNotReal_0123456789abcdefghij',
+  projectId: 'naite-test',
+  location: 'asia-northeast3',
+  emulator: null,
+} as const;
+const SYNC: DataSources['sync'] = { provider: 'firebase', firebase: FIREBASE };
+const SYNC_RAW = {
+  sync: 'firebase',
+  firebaseApiKey: FIREBASE.apiKey,
+  firebaseProjectId: FIREBASE.projectId,
+  firebaseLocation: FIREBASE.location,
+};
 
 describe('parseSources', () => {
   it('fetches only reference rates when nothing is set: prices typed by hand, search on the device', () => {
@@ -56,6 +70,55 @@ describe('parseSources', () => {
     expect(r.errors.join('\n')).toMatch(/frankfurter does not provide search/);
   });
 
+  it('turns sync on only by name, with every Firebase value', () => {
+    const r = parseSources(SYNC_RAW);
+    expect(r).toEqual({ sources: { ...DEFAULT_SOURCES, sync: SYNC }, release: 'personal', errors: [] });
+    expect(describeSources(r.sources)).toBe(
+      'quotes=manual fx=frankfurter search=off listing=on sync=firebase(naite-test, asia-northeast3)',
+    );
+    // The Firebase values alone turn nothing on, and off is off.
+    expect(parseSources({ ...SYNC_RAW, sync: undefined })).toEqual({ sources: DEFAULT_SOURCES, release: 'personal', errors: [] });
+    expect(parseSources({ ...SYNC_RAW, sync: ' off ' }).sources.sync).toBe('off');
+  });
+
+  it('leaves sync off, saying why, when a Firebase value is missing or unreadable', () => {
+    const missing = parseSources({ sync: 'firebase' });
+    expect(missing.sources.sync).toBe('off');
+    expect(missing.errors).toEqual([
+      'EXPO_PUBLIC_NAITE_FIREBASE_API_KEY: required with EXPO_PUBLIC_NAITE_SYNC=firebase',
+      'EXPO_PUBLIC_NAITE_FIREBASE_PROJECT_ID: required with EXPO_PUBLIC_NAITE_SYNC=firebase',
+      'EXPO_PUBLIC_NAITE_FIREBASE_LOCATION: required with EXPO_PUBLIC_NAITE_SYNC=firebase',
+    ]);
+    const typo = parseSources({ ...SYNC_RAW, firebaseProjectId: 'Naite Test', firebaseLocation: 'seoul' });
+    expect(typo.sources.sync).toBe('off');
+    expect(typo.errors).toHaveLength(2);
+    expect(typo.errors[0]).toMatch(/^EXPO_PUBLIC_NAITE_FIREBASE_PROJECT_ID: use the Firebase project id, not "Naite Test"/);
+    expect(typo.errors[1]).toMatch(/^EXPO_PUBLIC_NAITE_FIREBASE_LOCATION: use one of asia-northeast3, /);
+    expect(parseSources({ ...SYNC_RAW, sync: 'supabase' }).errors).toEqual([
+      'EXPO_PUBLIC_NAITE_SYNC: supabase is not a known source (yahoo-unofficial, frankfurter, firebase)',
+    ]);
+    expect(parseSources({ ...SYNC_RAW, sync: 'frankfurter' }).errors).toEqual([
+      'EXPO_PUBLIC_NAITE_SYNC: frankfurter does not provide sync',
+    ]);
+  });
+
+  it('points sync at the local emulators only as a pair on this machine', () => {
+    const both = parseSources({ ...SYNC_RAW, firebaseAuthEmulator: '127.0.0.1:9099', firebaseFirestoreEmulator: 'localhost:8080' });
+    expect(both.errors).toEqual([]);
+    expect(both.sources.sync).toMatchObject({ firebase: { emulator: { auth: '127.0.0.1:9099', firestore: 'localhost:8080' } } });
+    expect(describeSources(both.sources)).toMatch(/sync=firebase\(naite-test, asia-northeast3, emulator\)$/);
+    const one = parseSources({ ...SYNC_RAW, firebaseAuthEmulator: '127.0.0.1:9099' });
+    expect(one.sources.sync).toBe('off');
+    expect(one.errors).toEqual(['EXPO_PUBLIC_NAITE_FIREBASE_FIRESTORE_EMULATOR: required with EXPO_PUBLIC_NAITE_SYNC=firebase']);
+    const remote = parseSources({
+      ...SYNC_RAW,
+      firebaseAuthEmulator: 'evil.example.com:9099',
+      firebaseFirestoreEmulator: '127.0.0.1:8080',
+    });
+    expect(remote.sources.sync).toBe('off');
+    expect(remote.errors[0]).toMatch(/^EXPO_PUBLIC_NAITE_FIREBASE_AUTH_EMULATOR: use host:port on this machine/);
+  });
+
   it('includes the listing unless it is exactly "off", the same rule the bundler applies', () => {
     for (const v of [undefined, '', 'on', 'yes', 'OFF', ' off ']) expect(parseSources({ krxListing: v }).sources.krxListing).toBe(true);
     expect(parseSources({ krxListing: 'off' }).sources.krxListing).toBe(false);
@@ -70,6 +133,7 @@ describe('capabilities', () => {
       fetchFx: true,
       searchRemotely: true,
       krxListing: true,
+      sync: false,
       network: true,
     });
   });
@@ -80,12 +144,23 @@ describe('capabilities', () => {
       fetchFx: true,
       searchRemotely: false,
       krxListing: true,
+      sync: false,
       network: true,
     });
   });
 
   it('makes no request at all with every slot local', () => {
-    expect(capabilities(LOCAL_SOURCES)).toMatchObject({ fetchQuotes: false, fetchFx: false, searchRemotely: false, network: false });
+    expect(capabilities(LOCAL_SOURCES)).toMatchObject({
+      fetchQuotes: false,
+      fetchFx: false,
+      searchRemotely: false,
+      sync: false,
+      network: false,
+    });
+  });
+
+  it('offers sync, and counts it as a request, only when the build has it', () => {
+    expect(capabilities({ ...LOCAL_SOURCES, sync: SYNC })).toMatchObject({ fetchQuotes: false, fetchFx: false, sync: true, network: true });
   });
 });
 
@@ -100,6 +175,7 @@ describe('what leaves the device', () => {
       listing: LISTING,
       usCount: 62,
       recipients: [frankfurter],
+      sync: null,
     });
   });
 
@@ -113,6 +189,23 @@ describe('what leaves the device', () => {
       { name: 'Yahoo Finance', access: 'unofficial', host: 'query1.finance.yahoo.com', sends: ['symbols', 'searchText'] },
       { name: 'Frankfurter', access: 'public', host: 'api.frankfurter.dev', sends: ['fxCodes'] },
     ]);
+  });
+
+  it('adds the account and the sealed records to Google Firebase, with where Firestore keeps them, when sync is on', () => {
+    const facts = sourceFacts({ ...DEFAULT_SOURCES, sync: SYNC }, LISTING, 62);
+    expect(facts.recipients).toEqual([
+      { name: 'Frankfurter', access: 'public', host: 'api.frankfurter.dev', sends: ['fxCodes'] },
+      {
+        name: 'Google Firebase',
+        access: 'public',
+        host: 'identitytoolkit.googleapis.com, securetoken.googleapis.com, firestore.googleapis.com',
+        sends: ['account', 'sealedRecords'],
+      },
+    ]);
+    expect(facts.sync).toEqual({ name: 'Google Firebase', location: 'asia-northeast3', country: 'KR' });
+    expect(
+      sourceFacts({ ...DEFAULT_SOURCES, sync: { ...SYNC, firebase: { ...FIREBASE, location: 'nam5' } } }, LISTING, 62).sync?.country,
+    ).toBe('US');
   });
 
   it('leaves the listing out of the notices when it does not ship', () => {
@@ -137,6 +230,17 @@ describe('a store build', () => {
     expect(() => assertReleasable(quotesOnly, 'store')).toThrow(/EXPO_PUBLIC_NAITE_QUOTES=yahoo-unofficial/);
     expect(() => assertReleasable(PERSONAL_YAHOO_SOURCES, 'store')).toThrow(/Store build .*unofficial/);
     expect(() => assertReleasable(PERSONAL_YAHOO_SOURCES, 'personal')).not.toThrow();
+  });
+
+  it('may ship sync to the operator Firebase project, never to the emulators', () => {
+    expect(storeProblems({ ...DEFAULT_SOURCES, sync: SYNC })).toEqual([]);
+    const emulated: DataSources = {
+      ...DEFAULT_SOURCES,
+      sync: { ...SYNC, firebase: { ...FIREBASE, emulator: { auth: '127.0.0.1:9099', firestore: '127.0.0.1:8080' } } },
+    };
+    expect(storeProblems(emulated)).toEqual(['EXPO_PUBLIC_NAITE_FIREBASE_AUTH_EMULATOR and _FIRESTORE_EMULATOR are for development only']);
+    expect(() => assertReleasable(emulated, 'store')).toThrow(/development-only/);
+    expect(() => assertReleasable(emulated, 'personal')).not.toThrow();
   });
 
   describe('when the module loads', () => {
@@ -173,6 +277,19 @@ describe('a store build', () => {
       vi.resetModules();
       const m = await import('./data-sources');
       expect(m.CAN.network).toBe(false);
+    });
+
+    it('starts without sync when it is not configured, and with it when it is', async () => {
+      const off = await import('./data-sources');
+      expect(off.CAN.sync).toBe(false);
+      vi.resetModules();
+      vi.stubEnv('EXPO_PUBLIC_NAITE_SYNC', 'firebase');
+      vi.stubEnv('EXPO_PUBLIC_NAITE_FIREBASE_API_KEY', FIREBASE.apiKey);
+      vi.stubEnv('EXPO_PUBLIC_NAITE_FIREBASE_PROJECT_ID', FIREBASE.projectId);
+      vi.stubEnv('EXPO_PUBLIC_NAITE_FIREBASE_LOCATION', FIREBASE.location);
+      const on = await import('./data-sources');
+      expect(on.CAN.sync).toBe(true);
+      expect(on.SOURCE_ERRORS).toEqual([]);
     });
   });
 });

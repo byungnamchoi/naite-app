@@ -18,6 +18,7 @@
         "EXPO_PUBLIC_NAITE_QUOTES": "manual",
         "EXPO_PUBLIC_NAITE_FX": "frankfurter",
         "EXPO_PUBLIC_NAITE_SEARCH": "off",
+        "EXPO_PUBLIC_NAITE_SYNC": "off",
         "EXPO_PUBLIC_NAITE_SITE_URL": "https://byungnamchoi.github.io/naite/"
       }
     },
@@ -28,6 +29,7 @@
         "EXPO_PUBLIC_NAITE_QUOTES": "manual",
         "EXPO_PUBLIC_NAITE_FX": "frankfurter",
         "EXPO_PUBLIC_NAITE_SEARCH": "off",
+        "EXPO_PUBLIC_NAITE_SYNC": "off",
         "EXPO_PUBLIC_NAITE_SITE_URL": "https://byungnamchoi.github.io/naite/"
       }
     }

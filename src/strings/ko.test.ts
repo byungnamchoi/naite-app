@@ -11,6 +11,11 @@ import { ko } from './ko';
 const LISTING = { date: '2026년 12월 8일', source: 'KIS master files', count: 3972 };
 const varsFor = (s: DataSources): LegalVars => ({ holder: LEGAL.holder, email: LEGAL.contactEmail, sources: sourceFacts(s, LISTING, 62) });
 const VARS = varsFor(DEFAULT_SOURCES);
+const FIREBASE = { apiKey: 'AIzaTestKeyNotReal_0123456789abcdefghij', projectId: 'naite-test', emulator: null } as const;
+const withSync = (location: 'asia-northeast3' | 'nam5'): DataSources => ({
+  ...DEFAULT_SOURCES,
+  sync: { provider: 'firebase', firebase: { ...FIREBASE, location } },
+});
 
 const readWith = (vars: LegalVars, key: LegalDocKey): LegalDoc => ko.legal.docs[key](vars);
 const read = (key: LegalDocKey): LegalDoc => readWith(VARS, key);
@@ -127,6 +132,37 @@ describe('legal notices follow the build', () => {
     expect(all(standard)).not.toMatch(/Yahoo|비공식|KRW=X|받아 온 시세|시세를 받을/);
   });
 
+  it('says nothing about sync, accounts or transfers abroad in a build without it', () => {
+    expect(all(standard)).not.toMatch(/Firebase|동기화|국외 이전|계정을 만들/);
+    expect(flatten(readWith(standard, 'terms'))).toContain('회원 가입도 없어요.');
+    expect(flatten(readWith(standard, 'privacy'))).toContain('회원 가입, 로그인, 계정이 없어요.');
+  });
+
+  it('says what sync collects, where it goes, that nobody can read the records, and how to delete them', () => {
+    const seoul = varsFor(withSync('asia-northeast3'));
+    const privacy = flatten(readWith(seoul, 'privacy'));
+    expect(privacy).toContain('Google Firebase에 다음만 보내요');
+    expect(privacy).toContain('모으는 정보: 이메일 주소');
+    expect(privacy).toContain('나이테 운영자와 Google을 포함해 누구도 서버에 있는 기록을 읽을 수 없어요');
+    expect(privacy).toContain('동기화 암호를 잊으면 서버에 있는 사본을 누구도 되살릴 수 없어요');
+    expect(privacy).toContain('이전받는 자: Google LLC (Firebase)');
+    // Auth keeps accounts in the US whatever the Firestore location; records stay in Korea here.
+    expect(privacy).toContain('접속 정보(IP 주소 등) — 미국');
+    expect(privacy).toContain('암호화한 동기화 데이터는 대한민국(Google Cloud asia-northeast3 지역)에 저장돼요.');
+    expect(privacy).toContain('설정 → ‘기기 간 동기화’ → ‘계정 삭제’');
+    expect(privacy).toContain(LEGAL.contactEmail);
+    expect(privacy).not.toContain('회원 가입, 로그인, 계정이 없어요.');
+    const terms = flatten(readWith(seoul, 'terms'));
+    expect(terms).toContain('동기화 암호를 잊으면 서버에 있는 사본을 누구도 열 수 없어요');
+    expect(terms).toContain('동기화는 백업을 대신하지 않아요');
+    expect(flatten(readWith(seoul, 'trademarks'))).toContain('Firebase는 Google LLC의 상표예요');
+  });
+
+  it('names the country of the records as a transfer abroad when Firestore is outside Korea', () => {
+    const us = flatten(readWith(varsFor(withSync('nam5')), 'privacy'));
+    expect(us).toContain('암호화한 동기화 데이터 — 미국(Google Cloud nam5 지역)');
+  });
+
   it('leaves the KRX listing out when the build does not ship it', () => {
     const noListing = varsFor({ ...DEFAULT_SOURCES, krxListing: false });
     const data = flatten(readWith(noListing, 'data'));
@@ -153,15 +189,23 @@ describe('legal notices follow the build', () => {
 describe('설정 says what leaves the device now', () => {
   it('follows 환율 자동으로 받기', () => {
     const facts = sourceFacts(DEFAULT_SOURCES, LISTING, 62);
-    expect(ko.settings.about(facts, true)).toBe('Frankfurter에 통화 코드만 보내요. 기록은 기기 밖으로 나가지 않아요.');
-    expect(ko.settings.about(facts, false)).toBe(
+    expect(ko.settings.about(facts, true, false)).toBe('Frankfurter에 통화 코드만 보내요. 기록은 기기 밖으로 나가지 않아요.');
+    expect(ko.settings.about(facts, false, false)).toBe(
       '이 앱은 시세를 자동으로 받아오지 않아요. ‘환율 자동으로 받기’가 꺼져 있어서 가격과 환율은 직접 넣고, 어떤 정보도 기기 밖으로 나가지 않아요.',
     );
-    expect(ko.settings.about(sourceFacts(LOCAL_SOURCES, LISTING, 62), true)).toBe(
+    expect(ko.settings.about(sourceFacts(LOCAL_SOURCES, LISTING, 62), true, false)).toBe(
       '이 앱은 시세를 자동으로 받아오지 않아요. 가격과 환율은 직접 넣고, 어떤 정보도 기기 밖으로 나가지 않아요.',
     );
-    expect(ko.settings.about(sourceFacts(PERSONAL_YAHOO_SOURCES, LISTING, 62), false)).toBe(
+    expect(ko.settings.about(sourceFacts(PERSONAL_YAHOO_SOURCES, LISTING, 62), false, false)).toBe(
       'Yahoo Finance에 종목 코드, 영문·숫자 검색어만 보내요. 기록은 기기 밖으로 나가지 않아요.',
+    );
+  });
+
+  it('adds the sealed records only while signed in to sync', () => {
+    const facts = sourceFacts(withSync('asia-northeast3'), LISTING, 62);
+    expect(ko.settings.about(facts, true, false)).toBe('Frankfurter에 통화 코드만 보내요. 기록은 기기 밖으로 나가지 않아요.');
+    expect(ko.settings.about(facts, false, true)).toBe(
+      'Google Firebase에 로그인 정보, 이 기기에서 암호화한 기록만 보내요. 기록은 이 기기에서 암호화한 뒤에만 나가서, 받는 쪽은 내용을 볼 수 없어요.',
     );
   });
 });

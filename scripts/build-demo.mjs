@@ -51,6 +51,14 @@ const env = {
   EXPO_PUBLIC_NAITE_SEARCH: 'off',
   EXPO_PUBLIC_NAITE_KRX_LISTING: 'on',
   EXPO_PUBLIC_NAITE_SITE_URL: args['site-url'],
+  // The demo never signs in. Blank the Firebase values too, so a shell that has them set does not
+  // bake the project into the demo's bundle.
+  EXPO_PUBLIC_NAITE_SYNC: 'off',
+  EXPO_PUBLIC_NAITE_FIREBASE_API_KEY: '',
+  EXPO_PUBLIC_NAITE_FIREBASE_PROJECT_ID: '',
+  EXPO_PUBLIC_NAITE_FIREBASE_LOCATION: '',
+  EXPO_PUBLIC_NAITE_FIREBASE_AUTH_EMULATOR: '',
+  EXPO_PUBLIC_NAITE_FIREBASE_FIRESTORE_EMULATOR: '',
 };
 
 // The same settings check an EAS build runs.

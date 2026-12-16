@@ -1,7 +1,7 @@
 // Every user-facing string. Screens import `ko` and never inline Korean copy.
 // Keyed tables use `satisfies Record<Key, string>` so a new key without a label fails to compile.
 
-import type { Capabilities, Sent, SourceFacts } from '@/config/data-sources';
+import type { Capabilities, Country, Sent, SourceFacts, SyncFacts } from '@/config/data-sources';
 import type { LegalDocKey } from '@/config/legal';
 import type { Market } from '@/domain/market';
 import type { AmountError, Operator } from '@/domain/amount-expr';
@@ -49,16 +49,23 @@ const USER_OPENED = '문의 메일이나 오픈소스 저장소 링크처럼 이
 /** The setting that turns reference rates on and off, named the same everywhere. */
 const FX_SWITCH = '환율 자동으로 받기';
 
+/** The sync screen, named the same in 설정 and the notices. */
+const SYNC_TITLE = '기기 간 동기화';
+
 /** What a remote source receives, short (설정) and in full (개인정보 처리방침). */
 const SENT_SHORT = {
   symbols: '종목 코드',
   searchText: '영문·숫자 검색어',
   fxCodes: '통화 코드',
+  account: '로그인 정보',
+  sealedRecords: '이 기기에서 암호화한 기록',
 } satisfies Record<Sent, string>;
 const SENT_FULL = {
   symbols: '시세를 받을 종목 코드(예: 005930.KS, VOO)',
   searchText: '종목 검색창에 영문·숫자로 입력한 검색어. 한글이 들어간 검색어는 기기 안 목록에서만 찾고 보내지 않아요.',
   fxCodes: `참고 환율을 받을 통화 코드(KRW, USD, JPY, EUR). ‘${FX_SWITCH}’가 켜져 있을 때만 보내요(처음에는 켜져 있어요).`,
+  account: `‘${SYNC_TITLE}’에 로그인할 때만: 계정의 이메일 주소와 비밀번호. 비밀번호는 Google이 로그인을 확인하는 데에만 쓰고, 나이테 운영자는 볼 수 없어요.`,
+  sealedRecords: `‘${SYNC_TITLE}’에 로그인한 동안만: 이 기기에서 동기화 암호로 암호화한 기록. 동기화 암호는 기기 밖으로 나가지 않아서, 받는 쪽은 내용을 읽을 수 없어요.`,
 } satisfies Record<Sent, string>;
 const sentList = (sends: readonly Sent[]) => sends.map((k) => SENT_SHORT[k]).join(', ');
 
@@ -105,6 +112,66 @@ function sourceLines(f: SourceFacts): string[] {
 
 /** Trademark lines for the sources a build names. */
 const SOURCE_TRADEMARKS: Record<string, string> = { 'Yahoo Finance': 'Yahoo와 Yahoo Finance는 Yahoo의 상표예요.' };
+
+/** The country of a Firestore location, for the 국외 이전 notice. */
+const COUNTRY = {
+  KR: '대한민국',
+  JP: '일본',
+  TW: '대만',
+  SG: '싱가포르',
+  US: '미국',
+  EU: '유럽연합(여러 나라에 나누어 저장)',
+  DE: '독일',
+} satisfies Record<Country, string>;
+const placeOf = (s: SyncFacts) => `${COUNTRY[s.country]}(Google Cloud ${s.location} 지역)`;
+
+/** The privacy policy's sections on sync, present only in a build that has it. */
+function syncPrivacySections(s: SyncFacts, email: string): LegalSection[] {
+  const recordsAbroad = s.country !== 'KR';
+  return [
+    {
+      heading: `${SYNC_TITLE}(로그인한 경우)`,
+      body: [
+        `설정의 ‘${SYNC_TITLE}’에서 이메일 주소와 비밀번호로 계정을 만들고 로그인하면, 여러 기기에서 같은 기록을 쓸 수 있어요. 로그인하지 않으면 이 항목과 아래 ‘개인정보의 국외 이전’은 해당하지 않고, 기록은 이 기기에만 있어요.`,
+        [
+          '모으는 정보: 이메일 주소, 비밀번호(Google이 로그인을 확인하는 데에만 쓰고 운영자는 볼 수 없어요), 계정을 만든 때와 마지막으로 로그인한 때, 로그인할 때의 IP 주소 같은 접속 정보',
+          '동기화 데이터: 이 기기에서 암호화한 기록(수입·지출·투자 기록, 종목과 가격, 정기 계획, 분류·태그·즐겨찾기, 시작 현금과 예측 가정), 그 데이터를 여는 키를 동기화 암호로 감싼 값, 데이터의 크기와 저장한 때',
+          '쓰는 곳: 로그인과 기기 간 동기화에만 써요. 다른 목적으로 쓰거나 다른 사람에게 넘기지 않아요.',
+          `저장하는 곳: Google LLC가 운영하는 Firebase. 계정 정보는 Firebase Authentication(미국)에, 동기화 데이터는 Cloud Firestore(${placeOf(s)})에 저장돼요.`,
+        ],
+        '기록은 이 기기에서 AES-256-GCM으로 암호화한 뒤에 올려요. 그 키는 계정마다 무작위로 만든 것이고, 이용자가 정한 동기화 암호에서 PBKDF2-SHA256(60만 번 반복)으로 만든 키로 감싸서 올려요. 동기화 암호와 키는 기기 밖으로 나가지 않아서, 나이테 운영자와 Google을 포함해 누구도 서버에 있는 기록을 읽을 수 없어요.',
+        '그래서 동기화 암호를 잊으면 서버에 있는 사본을 누구도 되살릴 수 없어요. 이 기기에 있는 기록은 그대로 남고, 서버의 사본을 지운 뒤 새 암호로 다시 시작할 수 있어요.',
+        '로그인한 기기에는 로그인을 이어 가는 데 쓰는 정보(이메일 주소, 갱신 토큰)와 기록을 여는 키를 iPhone과 Android의 보안 저장소에 두고, 마지막으로 맞춘 동기화 사본을 기록과 같은 방식으로 암호화해 둬요. 웹에서는 이것들을 브라우저 저장소(localStorage)에 암호화하지 않고 둬요.',
+      ],
+    },
+    {
+      heading: '개인정보의 국외 이전',
+      body: [
+        `‘${SYNC_TITLE}’에 로그인하면 아래 정보가 대한민국 밖으로 옮겨져 저장돼요. 로그인하지 않으면 옮겨지지 않고, 동기화 없이도 앱의 모든 기능을 쓸 수 있어요.`,
+        [
+          '이전받는 자: Google LLC (Firebase). 연락처: https://firebase.google.com/support/privacy',
+          `이전되는 항목과 국가: 이메일 주소, 비밀번호, 접속 정보(IP 주소 등) — 미국${recordsAbroad ? `. 암호화한 동기화 데이터 — ${placeOf(s)}` : ''}`,
+          '이전되는 때와 방법: 계정을 만들거나 로그인할 때와 동기화할 때마다, 암호화된 인터넷 연결(HTTPS)로 보내요.',
+          '쓰는 목적: 로그인과 기기 간 동기화',
+          '보관 기간: 계정을 지울 때까지. 계정을 지운 뒤에는 Google이 운영 시스템과 백업에서 180일 안에 지운다고 밝히고 있어요.',
+          '거부하는 방법: 로그인하지 않거나, 계정을 지우면 돼요. 그러면 동기화만 쓸 수 없고 다른 기능은 그대로 쓸 수 있어요.',
+        ],
+        ...(recordsAbroad ? [] : [`암호화한 동기화 데이터는 ${placeOf(s)}에 저장돼요.`]),
+      ],
+    },
+    {
+      heading: '계정과 동기화 데이터 지우기',
+      body: [
+        [
+          `앱에서: 설정 → ‘${SYNC_TITLE}’ → ‘계정 삭제’. 비밀번호를 한 번 더 넣으면 서버의 동기화 데이터를 먼저 지우고 계정을 지워요. 이 기기의 기록은 남아요.`,
+          `앱 없이: 가입한 이메일 주소에서 ${email}로 ‘나이테 계정 삭제’를 요청해 주세요. 본인인지 확인한 뒤 계정과 동기화 데이터를 지체 없이 지우고 결과를 알려 드려요. 다른 정보는 남기지 않아요.`,
+          '로그아웃할 때는 이 기기의 기록을 남길지 지울지 골라요. 어느 쪽이든 이 기기에 둔 로그인 정보, 키, 동기화 사본은 지워요.',
+          `로그인한 동안 설정의 ‘모든 데이터 삭제’를 하면, 동기화로 같은 기록을 쓰는 다른 기기와 서버의 기록도 지워져요.`,
+        ],
+      ],
+    },
+  ];
+}
 
 export const ko = {
   appName: '나이테',
@@ -774,13 +841,14 @@ export const ko = {
     autoFx: FX_SWITCH,
     autoFxHint: (source: string) => `${source}에서 달러·엔·유로의 참고 환율을 하루 몇 번 받아요. 통화 코드만 보내고, 기록은 보내지 않아요.`,
     /** What leaves the device now: the build's recipients, without the rate request while 환율 자동으로 받기 is off. */
-    about: (f: SourceFacts, fxOn: boolean) => {
-      const now = f.recipients
-        .map((r) => ({ ...r, sends: r.sends.filter((k) => fxOn || k !== 'fxCodes') }))
-        .filter((r) => r.sends.length > 0);
+    about: (f: SourceFacts, fxOn: boolean, signedIn: boolean) => {
+      const sending = (k: Sent) => (k === 'fxCodes' ? fxOn : k === 'account' || k === 'sealedRecords' ? signedIn : true);
+      const now = f.recipients.map((r) => ({ ...r, sends: r.sends.filter(sending) })).filter((r) => r.sends.length > 0);
       return now.length === 0
         ? `${f.quotes ? '' : '이 앱은 시세를 자동으로 받아오지 않아요. '}${f.fx ? `‘${FX_SWITCH}’가 꺼져 있어서 ` : ''}가격과 환율은 직접 넣고, 어떤 정보도 기기 밖으로 나가지 않아요.`
-        : `${now.map((r) => `${r.name}에 ${sentList(r.sends)}`).join(', ')}만 보내요. 기록은 기기 밖으로 나가지 않아요.`;
+        : `${now.map((r) => `${r.name}에 ${sentList(r.sends)}`).join(', ')}만 보내요. ${
+            signedIn ? '기록은 이 기기에서 암호화한 뒤에만 나가서, 받는 쪽은 내용을 볼 수 없어요.' : '기록은 기기 밖으로 나가지 않아요.'
+          }`;
     },
     backup: '백업·내보내기',
     backupHint: '기록을 파일로 저장해 두거나 되살리고, 엑셀(CSV)과 PDF로 내보내요.',
@@ -1041,7 +1109,9 @@ export const ko = {
             heading: '서비스 내용',
             body: [
               '나이테는 수입, 지출, 투자 기록을 이 기기에 저장하고, 그 기록으로 현금 흐름, 평가 금액, 예상 자산을 계산해 보여 주는 개인용 기록 도구예요.',
-              '은행이나 증권 계좌와 연결하지 않고, 송금이나 주식 주문 같은 금융 거래 기능은 없어요. 회원 가입도 없어요.',
+              v.sources.sync
+                ? `은행이나 증권 계좌와 연결하지 않고, 송금이나 주식 주문 같은 금융 거래 기능은 없어요. 회원 가입 없이 쓸 수 있고, 여러 기기에서 같은 기록을 쓰려면 이메일 주소로 계정을 만들어 ‘${SYNC_TITLE}’를 켤 수 있어요.`
+                : '은행이나 증권 계좌와 연결하지 않고, 송금이나 주식 주문 같은 금융 거래 기능은 없어요. 회원 가입도 없어요.',
               ...(v.sources.fx
                 ? [
                     `‘${FX_SWITCH}’를 켜 둔 동안(처음에는 켜져 있어요) ${v.sources.fx.name}에서 달러, 엔, 유로의 참고 환율을 받아 보여 줘요. 환전이나 송금 기능은 없고, 설정에서 끌 수 있어요.`,
@@ -1052,15 +1122,37 @@ export const ko = {
           {
             heading: '기록과 백업은 직접 관리해요',
             body: [
-              '기록은 이 기기 안에만 저장되고, 나이테가 서버에 따로 보관하지 않아요.',
+              v.sources.sync
+                ? `기록은 이 기기 안에 저장돼요. ‘${SYNC_TITLE}’에 로그인하면 이 기기에서 암호화한 사본이 서버에도 저장되지만, 나이테는 그 내용을 읽을 수 없어요.`
+                : '기록은 이 기기 안에만 저장되고, 나이테가 서버에 따로 보관하지 않아요.',
               [
                 '설정의 ‘백업·내보내기’에서 기록 전체를 백업 파일 하나로 만들 수 있어요. 그 파일을 어디에 둘지는 이용자가 정해요.',
                 '백업 파일에 건 암호를 잊으면 누구도 그 파일을 열 수 없어요. 나이테는 암호를 저장하지 않아서 찾아 드릴 수도 없어요.',
+                ...(v.sources.sync
+                  ? [
+                      '동기화 암호를 잊으면 서버에 있는 사본을 누구도 열 수 없어요. 나이테도 찾아 드리거나 되살릴 수 없어요.',
+                      '동기화는 백업을 대신하지 않아요. 한 기기에서 고치거나 지운 기록은 다른 기기에서도 똑같이 바뀌어요.',
+                    ]
+                  : []),
                 '백업 파일 없이 기기를 잃어버리거나, 앱을 지우거나, 설정에서 ‘모든 데이터 삭제’를 하면 기록을 되살릴 수 없어요.',
                 '기록이 정확한지, 백업 파일을 언제 만들어 어디에 안전하게 둘지는 이용자가 직접 챙겨 주세요.',
               ],
             ],
           },
+          ...(v.sources.sync
+            ? [
+                {
+                  heading: '계정과 동기화',
+                  body: [
+                    [
+                      '계정은 이메일 주소와 비밀번호로 만들고, 만든 사람 한 명이 써요. 비밀번호와 동기화 암호는 이용자가 직접 지켜 주세요.',
+                      `계정은 설정의 ‘${SYNC_TITLE}’에서 언제든 지울 수 있고, 지우면 서버의 동기화 데이터도 함께 지워져요.`,
+                      '동기화 서버는 무료 요금제의 한도 안에서 운영해요. 한도를 넘거나 운영이 어려우면 동기화가 늦어지거나 멈출 수 있고, 동기화를 끝낼 때는 앱 업데이트로 미리 알려요. 그때도 기기에 있는 기록은 그대로예요.',
+                    ],
+                  ],
+                },
+              ]
+            : []),
           {
             heading: '보증하지 않는 것',
             body: [
@@ -1100,15 +1192,20 @@ export const ko = {
 
       privacy: (v: LegalVars): LegalDoc => ({
         title: LEGAL_TITLES.privacy,
-        summary:
-          v.sources.recipients.length === 0
+        summary: v.sources.sync
+          ? `로그인하지 않으면 기록은 이 기기에만 저장돼요. ‘${SYNC_TITLE}’에 로그인하면 기록을 이 기기에서 암호화해 올려서, 운영자도 내용을 볼 수 없어요. 무엇이 어디에 저장되고 무엇이 기기 밖으로 나가는지 적었어요.`
+          : v.sources.recipients.length === 0
             ? `나이테는 회원 가입이 없고, 기록을 서버로 보내지 않아요. ${NO_FETCH} 무엇이 어디에 저장되는지 적었어요.`
             : '나이테는 회원 가입이 없고, 기록을 서버로 보내지 않아요. 무엇이 어디에 저장되고 무엇이 기기 밖으로 나가는지 적었어요.',
         sections: [
           {
             heading: '저장하는 정보와 위치',
             body: [
-              `앱에 입력한 수입·지출·투자 기록, 종목, 정기 계획, 분류·태그·즐겨찾기, 설정, ${v.sources.quotes || v.sources.fx ? `마지막으로 받은 ${pricesWord(v.sources, true)}, ` : ''}직접 넣은 가격과 환율은 이 기기 안에만 저장돼요.`,
+              `앱에 입력한 수입·지출·투자 기록, 종목, 정기 계획, 분류·태그·즐겨찾기, 설정, ${v.sources.quotes || v.sources.fx ? `마지막으로 받은 ${pricesWord(v.sources, true)}, ` : ''}직접 넣은 가격과 환율은 ${
+                v.sources.sync
+                  ? `이 기기 안에 저장돼요. ‘${SYNC_TITLE}’에 로그인한 경우에만 아래에 적은 대로 암호화한 사본이 서버에도 저장돼요.`
+                  : '이 기기 안에만 저장돼요.'
+              }`,
               [
                 'iPhone과 Android에서는 기록을 AES-256-GCM으로 암호화해서 저장하고, 암호화 키는 기기의 보안 저장소(iOS 키체인, Android 키스토어로 보호되는 저장소)에 둬요.',
                 '웹 미리보기에서는 브라우저 저장소(localStorage)에 암호화하지 않고 저장해요. 설정 화면에도 그렇게 표시돼요.',
@@ -1129,7 +1226,9 @@ export const ko = {
                   ]
                 : [
                     ...v.sources.recipients.flatMap((r) => [`${r.name}에 다음만 보내요.`, r.sends.map((k) => SENT_FULL[k])]),
-                    '기록, 금액, 수량, 종목, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고, 쿠키도 보내지 않아요.',
+                    v.sources.sync
+                      ? '이 밖에 기록, 금액, 수량, 종목, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고, 쿠키도 보내지 않아요. 동기화로 올리는 기록도 암호화되어 있어서 내용은 보이지 않아요.'
+                      : '기록, 금액, 수량, 종목, 메모, 분류, 기록 날짜, 기기 정보는 보내지 않고, 쿠키도 보내지 않아요.',
                     `여느 인터넷 요청처럼, 요청을 받는 서버(${v.sources.recipients.map((r) => r.host).join(', ')})는 답을 돌려주려고 기기의 IP 주소 같은 접속 정보를 받아요. 그 정보는 각 서버 운영자의 정책에 따라 처리돼요.${
                       v.sources.fx && FX_SOURCE_NOTES[v.sources.fx.name] ? ` ${FX_SOURCE_NOTES[v.sources.fx.name].requests}` : ''
                     }`,
@@ -1145,6 +1244,7 @@ export const ko = {
                     USER_OPENED,
                   ],
           },
+          ...(v.sources.sync ? syncPrivacySections(v.sources.sync, v.email) : []),
           {
             heading: '백업 파일과 내보낸 파일',
             body: [
@@ -1161,7 +1261,9 @@ export const ko = {
             heading: '하지 않는 것',
             body: [
               [
-                '회원 가입, 로그인, 계정이 없어요.',
+                v.sources.sync
+                  ? `로그인과 계정은 ‘${SYNC_TITLE}’를 쓸 때만 필요해요. 로그인하지 않아도 다른 기능은 모두 쓸 수 있어요.`
+                  : '회원 가입, 로그인, 계정이 없어요.',
                 '사용 통계나 분석 도구를 쓰지 않아요.',
                 '광고와 광고 추적 도구가 없어요.',
                 '기록을 다른 사람이나 회사에 팔거나 넘기지 않아요.',
@@ -1190,6 +1292,11 @@ export const ko = {
                 '이미 만든 백업 파일과 내보낸 파일은 이용자가 둔 곳에 그대로 남아요. 지우려면 그곳에서 직접 지워 주세요.',
                 '앱을 지우면 기기에 저장된 기록도 함께 지워져요.',
                 '웹 미리보기에서는 브라우저의 사이트 데이터를 지우면 함께 지워져요.',
+                ...(v.sources.sync
+                  ? [
+                      `계정과 서버의 동기화 데이터는 계정을 지울 때까지 남아요. 앱을 지워도 서버의 사본은 남으니, 지우려면 위 ‘계정과 동기화 데이터 지우기’를 따라 주세요.`,
+                    ]
+                  : []),
               ],
             ],
           },
@@ -1345,7 +1452,9 @@ export const ko = {
             body: [
               [
                 ...new Set([v.sources.quotes, v.sources.fx, v.sources.search].map((p) => (p ? SOURCE_TRADEMARKS[p.name] : undefined))),
-                'Apple, iPhone, Face ID는 Apple Inc.의 상표이고, Android는 Google LLC의 상표예요.',
+                v.sources.sync
+                  ? 'Apple, iPhone, Face ID는 Apple Inc.의 상표이고, Android, Google, Firebase는 Google LLC의 상표예요.'
+                  : 'Apple, iPhone, Face ID는 Apple Inc.의 상표이고, Android는 Google LLC의 상표예요.',
               ]
                 .filter((t): t is string => t !== undefined)
                 .join(' '),

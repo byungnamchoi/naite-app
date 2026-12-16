@@ -18,6 +18,12 @@ import committedPrivacy from '../../../site/privacy.html?raw';
 import committedTerms from '../../../site/terms.html?raw';
 
 const LISTING: ListingSummary = { generatedAt: listingJson.generatedAt, source: listingJson.source, count: listingJson.counts.total };
+// A made-up Firebase project: the shape of a Web API key, not a real one.
+const API_KEY = 'AIzaTestKeyNotReal_0123456789abcdefghij';
+const SYNC_SOURCES: DataSources = {
+  ...DEFAULT_SOURCES,
+  sync: { provider: 'firebase', firebase: { apiKey: API_KEY, projectId: 'naite-test', location: 'asia-northeast3', emulator: null } },
+};
 const listingFor = (s: DataSources) => (s.krxListing ? LISTING : null);
 
 const inApp = (sources: DataSources, key: (typeof SITE_DOCS)[number]) =>
@@ -28,6 +34,7 @@ describe.each([
   ['default without the KRX listing', { ...DEFAULT_SOURCES, krxListing: false }],
   ['no requests at all', LOCAL_SOURCES],
   ['personal Yahoo', PERSONAL_YAHOO_SOURCES],
+  ['with sync', SYNC_SOURCES],
 ] as const)('site pages, %s build', (_, sources) => {
   const pages = buildSite(sources, listingFor(sources));
 
@@ -66,6 +73,23 @@ describe('site pages follow the build', () => {
 
   it('a personal Yahoo build names Yahoo Finance as the recipient', () => {
     expect(buildSite(PERSONAL_YAHOO_SOURCES, LISTING)['privacy.html']).toContain('Yahoo Finance');
+  });
+
+  it('a build with sync says who keeps the account and the sealed records, where, and how to delete them', () => {
+    const pages = buildSite(SYNC_SOURCES, LISTING);
+    const privacy = pages['privacy.html'];
+    expect(privacy).toContain('Google Firebase에 다음만 보내요');
+    expect(privacy).toContain('개인정보의 국외 이전');
+    expect(privacy).toContain('Google Cloud asia-northeast3 지역');
+    expect(privacy).toContain('계정과 동기화 데이터 지우기');
+    // The Web API key is not a secret, but the published pages have no use for it.
+    for (const html of Object.values(pages)) expect(html).not.toContain(API_KEY);
+  });
+
+  it('a build without sync says nothing about accounts beyond that there are none', () => {
+    const all = Object.values(buildSite(DEFAULT_SOURCES, LISTING)).join('\n');
+    expect(all).not.toMatch(/Firebase|동기화|국외 이전/);
+    expect(all).toContain('회원 가입, 로그인, 계정이 없어요.');
   });
 });
 

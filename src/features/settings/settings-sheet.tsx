@@ -118,7 +118,7 @@ export function SettingsSheet({ close }: { close: () => void }) {
         <Text tone="muted-foreground">{isEncryptedAtRest ? ko.settings.encrypted : ko.settings.notEncryptedWeb}</Text>
         <Alert
           icon={ShieldCheck}
-          description={ko.settings.about(facts, autoFxOn(settings, CAN.fetchFx))}
+          description={ko.settings.about(facts, autoFxOn(settings, CAN.fetchFx), false)}
           action={<TextLink href="/legal/privacy" label={ko.legal.titles.privacy} />}
         />
       </Section>
