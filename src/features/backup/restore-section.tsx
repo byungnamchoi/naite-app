@@ -1,4 +1,4 @@
-import { FileUp, History, LockOpen, ShieldCheck } from 'lucide-react-native';
+import { Cloud, FileUp, History, LockOpen, ShieldCheck } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { toISODate } from '@/domain/dates';
 import { formatAsOf, formatNumber, formatYmd } from '@/lib/format';
 import { showToast } from '@/store/toast';
 import { useLedger } from '@/store/ledger';
+import { useSyncing } from '@/store/sync';
 import { ko } from '@/strings/ko';
 import { Alert } from '@/ui/alert';
 import { Button } from '@/ui/button';
@@ -190,6 +191,7 @@ function Preview({
 }) {
   const s = opened.summary;
   const m = opened.merge;
+  const syncing = useSyncing();
   const lines = [
     t.entries(n(s.entries.total), n(s.entries.income), n(s.entries.expense), n(s.entries.trade)),
     s.firstDate && s.lastDate ? t.range(formatYmd(s.firstDate), formatYmd(s.lastDate)) : t.noEntries,
@@ -234,6 +236,7 @@ function Preview({
           {t.conflicts(n(m.conflicts))}
         </Text>
       ) : null}
+      {mode === 'replace' && syncing ? <Alert icon={Cloud} description={ko.sync.replaceWarning} /> : null}
       <Alert icon={ShieldCheck} description={t.safety} />
       {children}
     </View>

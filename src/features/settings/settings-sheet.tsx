@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Archive, Database, Info, Lock, ShieldCheck, Tags, Trash2 } from 'lucide-react-native';
+import { Archive, Cloud, Database, Info, Lock, ShieldCheck, Tags, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
@@ -12,6 +12,7 @@ import { isEncryptedAtRest } from '@/services/storage';
 import { today } from '@/store/derived';
 import { useLedger } from '@/store/ledger';
 import { disableLock, enableLock } from '@/store/lock';
+import { syncController, useSyncState } from '@/store/sync';
 import { ko } from '@/strings/ko';
 import { Alert } from '@/ui/alert';
 import { Button } from '@/ui/button';
@@ -33,6 +34,10 @@ export function SettingsSheet({ close }: { close: () => void }) {
   const loadSample = useLedger((s) => s.loadSample);
   const clearAll = useLedger((s) => s.clearAll);
   const facts = appSourceFacts();
+  const syncState = useSyncState();
+  const syncing = syncState.phase === 'ready';
+  /** A whole-ledger change while signed in reaches every device: say so in the question. */
+  const withSync = (question: string) => (syncing ? `${question}\n\n${ko.sync.replaceWarning}` : question);
 
   const [cash, setCash] = useState(() => (settings.openingCashKRW > 0 ? numberText(settings.openingCashKRW, 'amount') : ''));
   const [cashError, setCashError] = useState<string | null>(null);
@@ -64,13 +69,13 @@ export function SettingsSheet({ close }: { close: () => void }) {
   };
 
   const onSample = async () => {
-    if (await confirmAsync(ko.settings.loadSampleConfirm, ko.settings.loadSample)) {
+    if (await confirmAsync(withSync(ko.settings.loadSampleConfirm), ko.settings.loadSample)) {
       loadSample(today());
       close();
     }
   };
   const onClear = async () => {
-    if (await confirmAsync(ko.settings.clearAllConfirm, ko.common.delete)) {
+    if (await confirmAsync(withSync(ko.settings.clearAllConfirm), ko.common.delete)) {
       clearAll();
       close();
     }
@@ -115,14 +120,34 @@ export function SettingsSheet({ close }: { close: () => void }) {
           />
         ) : null}
         {lockMessage ? <Alert icon={Lock} description={lockMessage} live="assertive" /> : null}
-        <Text tone="muted-foreground">{isEncryptedAtRest ? ko.settings.encrypted : ko.settings.notEncryptedWeb}</Text>
+        <Text tone="muted-foreground">
+          {!isEncryptedAtRest ? ko.settings.notEncryptedWeb : syncing ? ko.settings.encryptedSyncing : ko.settings.encrypted}
+        </Text>
         <Alert
           icon={ShieldCheck}
-          description={ko.settings.about(facts, autoFxOn(settings, CAN.fetchFx), false)}
+          description={ko.settings.about(facts, autoFxOn(settings, CAN.fetchFx), syncing)}
           action={<TextLink href="/legal/privacy" label={ko.legal.titles.privacy} />}
         />
       </Section>
       <Separator />
+      {syncController ? (
+        <>
+          <Section title={ko.sync.title} description={ko.sync.settingsHint} level={2}>
+            <Button
+              label={ko.sync.title}
+              icon={Cloud}
+              variant="outline"
+              hint={
+                syncState.phase === 'ready' || syncState.phase === 'needsKey'
+                  ? ko.sync.account.signedInAs(syncState.account.email)
+                  : undefined
+              }
+              onPress={() => router.push('/sync')}
+            />
+          </Section>
+          <Separator />
+        </>
+      ) : null}
       <Section title={ko.settings.recording} description={ko.settings.recordingHint} level={2}>
         <Button label={ko.manage.open} icon={Tags} variant="outline" onPress={() => router.push('/manage')} />
       </Section>

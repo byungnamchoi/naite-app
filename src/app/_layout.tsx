@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { LockGate } from '@/features/security/lock-gate';
+import { useSyncLifecycle } from '@/features/sync/use-sync-lifecycle';
 import { clearLeftovers } from '@/services/files';
 import { useLedger } from '@/store/ledger';
 import { useGuide } from '@/store/onboarding';
@@ -28,6 +29,7 @@ export default function RootLayout() {
   const { colors, scheme } = useTheme();
   const reduceMotion = useReduceMotion();
   useWebCssVariables(colors, scheme);
+  useSyncLifecycle();
 
   useEffect(() => {
     if (hydrated) SplashScreen.hideAsync();
@@ -70,6 +72,7 @@ export default function RootLayout() {
           <Stack.Screen name="holding" options={modal} />
           <Stack.Screen name="settings" options={modal} />
           <Stack.Screen name="backup" options={modal} />
+          <Stack.Screen name="sync" options={modal} />
           <Stack.Screen name="manage" options={modal} />
           <Stack.Screen name="about" options={modal} />
           <Stack.Screen name="contact" options={modal} />
