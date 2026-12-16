@@ -90,6 +90,8 @@ const CODES: Record<string, AuthProblem> = {
   MISSING_EMAIL: 'invalid-email',
   WEAK_PASSWORD: 'weak-password',
   MISSING_PASSWORD: 'weak-password',
+  // When the project enforces a password policy (Authentication → Settings → Password policy).
+  PASSWORD_DOES_NOT_MEET_REQUIREMENTS: 'weak-password',
   TOO_MANY_ATTEMPTS_TRY_LATER: 'too-many',
   TOKEN_EXPIRED: 'session-ended',
   INVALID_REFRESH_TOKEN: 'session-ended',

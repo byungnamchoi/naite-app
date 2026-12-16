@@ -141,6 +141,30 @@ describe.skipIf(!HOST)('against the Firestore emulator with firestore.rules', ()
     expect(stale).toBe('conflict');
   });
 
+  it('carries a ledger larger than one document in several chunks, and replaces them on the next write', async () => {
+    const uid = uidOf('big');
+    const key = await setUpKey(serverAs(uid), PASS, uid, crypto);
+    if (key === 'exists') throw new Error(key);
+    const many = Array.from({ length: 9000 }, (_, i) => ({ ...expense(`e${i}`, i + 1), memo: `점심 ${i} `.repeat(8).slice(0, 60) }));
+    const phone = new Device(withEntries(emptyLedgerData(NAMES), () => many));
+    expect(await runSync(deps(uid, key, phone))).toMatchObject({ kind: 'synced', uploaded: true });
+    const listChunks = async () => {
+      const r = await raw('GET', `${docUrl(`users/${uid}/chunks`)}?mask.fieldPaths=none`, tokenFor(uid));
+      return ((r.json as { documents?: { name: string }[] } | null)?.documents ?? []).map((d) => d.name.split('/').pop());
+    };
+    const first = await listChunks();
+    expect(first.length).toBeGreaterThan(1);
+    const tablet = new Device(emptyLedgerData(NAMES));
+    await runSync(deps(uid, key, tablet));
+    expect(tablet.data.entries).toHaveLength(9000);
+    // The next generation's chunks replace the old ones in the same commit.
+    phone.data = withEntries(phone.data, (es) => es.slice(1));
+    await runSync(deps(uid, key, phone));
+    const second = await listChunks();
+    expect(second.length).toBeGreaterThan(1);
+    expect(second.filter((c) => first.includes(c))).toEqual([]);
+  });
+
   it('lets an account reach only its own documents', async () => {
     const a = uidOf('owner');
     const b = uidOf('other');

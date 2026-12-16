@@ -4,7 +4,7 @@
 //   key:      { v, keyId, kdf, iterations, salt, nonce, wrapped }
 //             wrapped = AES-256-GCM(KEK, nonce, dataKey), KEK from the sync passphrase
 //   head:     { v, gen, keyId, nonce, size, chunks, history }
-//   chunk i:  { gen, i, data }   data = bytes [i * CHUNK_BYTES, ...) of the snapshot ciphertext
+//   chunk i:  { data }  at chunks/{gen}-{i}; data = bytes [i * CHUNK_BYTES, ...) of the ciphertext
 //             snapshot = AES-256-GCM(dataKey, nonce, UTF-8 JSON { ledgerVersion, data })
 //
 // The data key is 32 random bytes made once per account. The passphrase only wraps it, so

@@ -80,6 +80,7 @@ describe('authProblemOf', () => {
     ['EMAIL_EXISTS', 'email-exists'],
     ['INVALID_LOGIN_CREDENTIALS', 'invalid-credentials'],
     ['WEAK_PASSWORD : Password should be at least 6 characters', 'weak-password'],
+    ['PASSWORD_DOES_NOT_MEET_REQUIREMENTS : Missing password requirements: [Password must contain at least 8 characters]', 'weak-password'],
     ['TOO_MANY_ATTEMPTS_TRY_LATER : Access to this account has been temporarily disabled', 'too-many'],
     ['INVALID_REFRESH_TOKEN', 'session-ended'],
     ['USER_NOT_FOUND', 'session-ended'],
