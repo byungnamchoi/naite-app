@@ -34,8 +34,11 @@ export type SyncProblem = 'offline' | 'auth' | 'other-key' | 'newer' | 'damaged'
 
 /** What the server client throws; anything else it throws counts as `server`. */
 export class SyncFailure extends Error {
-  constructor(readonly problem: SyncProblem) {
+  // A plain field, not a parameter property: scripts load this file with Node's type stripping.
+  readonly problem: SyncProblem;
+  constructor(problem: SyncProblem) {
     super(problem);
+    this.problem = problem;
   }
 }
 

@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// Cloud Firestore security rules for 나이테 sync (README "기기 간 동기화").
+//
+// Tested against the Cloud Firestore emulator (v1.22.0) by
+// src/services/sync/firestore.emulator.test.ts, which says how to run it. Not yet run in a real
+// project: check them there with the Rules Playground cases in docs/release-checklist.md.
+//
+// Each account reaches only users/{its uid}/... Every document holds ciphertext, random ids and
+// sizes (src/domain/sync/envelope.ts); the rules bound each one's shape and size so the
+// database cannot be used to store anything else. Everything not matched below is denied.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // A generation or key id: 16 random bytes as unpadded base64url.
+    function isId(x) {
+      return x is string && x.matches('^[A-Za-z0-9_-]{22}$');
+    }
+    // Rules cannot loop, so each of the at most 16 places in the list is checked by hand.
+    function idAt(l, i) {
+      return l.size() <= i || isId(l[i]);
+    }
+    function isIdList(l) {
+      return l is list && l.size() <= 16
+        && idAt(l, 0) && idAt(l, 1) && idAt(l, 2) && idAt(l, 3)
+        && idAt(l, 4) && idAt(l, 5) && idAt(l, 6) && idAt(l, 7)
+        && idAt(l, 8) && idAt(l, 9) && idAt(l, 10) && idAt(l, 11)
+        && idAt(l, 12) && idAt(l, 13) && idAt(l, 14) && idAt(l, 15);
+    }
+    function isVersion(x) {
+      return x is int && x >= 1 && x <= 1000;
+    }
+
+    // The data key, sealed with the sync passphrase.
+    function validKey(d) {
+      return d.keys().hasOnly(['v', 'keyId', 'kdf', 'iterations', 'salt', 'nonce', 'wrapped'])
+        && d.keys().hasAll(['v', 'keyId', 'kdf', 'iterations', 'salt', 'nonce', 'wrapped'])
+        && isVersion(d.v)
+        && isId(d.keyId)
+        && d.kdf is string && d.kdf.size() <= 40
+        && d.iterations is int && d.iterations >= 100000 && d.iterations <= 5000000
+        && d.salt is bytes && d.salt.size() == 16
+        && d.nonce is bytes && d.nonce.size() == 12
+        && d.wrapped is bytes && d.wrapped.size() == 48;
+    }
+
+    // Which snapshot is current, and how it is split.
+    function validHead(d) {
+      return d.keys().hasOnly(['v', 'gen', 'keyId', 'nonce', 'size', 'chunks', 'history'])
+        && d.keys().hasAll(['v', 'gen', 'keyId', 'nonce', 'size', 'chunks', 'history'])
+        && isVersion(d.v)
+        && isId(d.gen)
+        && isId(d.keyId)
+        && d.nonce is bytes && d.nonce.size() == 12
+        && d.chunks is int && d.chunks >= 1 && d.chunks <= 7
+        && d['size'] is int && d['size'] >= 16 && d['size'] <= d.chunks * 900000
+        && isIdList(d.history);
+    }
+
+    match /users/{uid}/sync/{doc} {
+      allow get, delete: if owner(uid) && doc in ['key', 'head'];
+      allow create, update: if owner(uid)
+        && ((doc == 'key' && validKey(request.resource.data))
+          || (doc == 'head' && validHead(request.resource.data)));
+    }
+
+    // A piece of a snapshot's ciphertext. Written once, never changed, deleted with its snapshot.
+    match /users/{uid}/chunks/{chunk} {
+      allow get, list, delete: if owner(uid);
+      allow create: if owner(uid)
+        && chunk.matches('^[A-Za-z0-9_-]{22}-[0-6]$')
+        && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is bytes
+        && request.resource.data.data.size() <= 900000;
+    }
+  }
+}

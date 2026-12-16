@@ -33,8 +33,11 @@ export type AuthProblem =
   | 'server';
 
 export class AuthFailure extends Error {
-  constructor(readonly problem: AuthProblem) {
+  // A plain field, not a parameter property: scripts load this file with Node's type stripping.
+  readonly problem: AuthProblem;
+  constructor(problem: AuthProblem) {
     super(problem);
+    this.problem = problem;
   }
 }
 
