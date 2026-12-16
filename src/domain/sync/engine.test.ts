@@ -207,6 +207,23 @@ describe('the passphrase', () => {
     await runSync(deps(tablet, fresh));
     expect(ids(tablet)).toEqual(['a', 't']);
   });
+
+  it('a device holding an old key writes nothing into data that was deleted or started over', async () => {
+    const { server, key, deps } = await setUp();
+    const tablet = new Device(withEntries(emptyLedgerData(NAMES), () => [expense('t', 1)]));
+    await runSync(deps(tablet));
+    const writes = server.writes;
+    // Deleted (the account, or the sync data) with nothing in its place yet.
+    await server.deleteAll();
+    expect(await runSync(deps(tablet, key))).toEqual({ kind: 'failed', problem: 'other-key' });
+    // Started over with a new passphrase on another device, before that device's first sync.
+    const fresh = await setUpKey(server, '새로 시작하는 암호', UID, crypto);
+    if (fresh === 'exists') throw new Error(fresh);
+    expect(await runSync(deps(tablet, key))).toEqual({ kind: 'failed', problem: 'other-key' });
+    expect(server.writes).toBe(writes);
+    expect(server.head).toBeNull();
+    expect(ids(tablet)).toEqual(['t']);
+  });
 });
 
 describe('a failure', () => {

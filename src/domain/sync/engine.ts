@@ -115,6 +115,12 @@ async function settleJournal(d: SyncDeps, base: SyncBase | null, target: SyncJou
 async function attemptSync(d: SyncDeps): Promise<SyncOutcome | 'again'> {
   const head = await d.server.readHead();
   if (head && head.value.keyId !== d.dataKey.keyId) return { kind: 'failed', problem: 'other-key' };
+  // No snapshot yet: write one only while the account's key is still the one this device holds,
+  // so a device left with an old key cannot seed data that was just deleted or started over.
+  if (!head) {
+    const key = await d.server.readKey();
+    if (key?.value.keyId !== d.dataKey.keyId) return { kind: 'failed', problem: 'other-key' };
+  }
 
   // A base from another data key belongs to sync data that was started over: merge as a first sync.
   let base = await d.device.readBase();
