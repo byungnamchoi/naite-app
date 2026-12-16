@@ -16,6 +16,7 @@
 // primitives come in through BackupCrypto; everything here is pure.
 
 import { fromBase64, sameBytes, toBase64, utf8Decode, utf8Encode } from './bytes';
+import { canonical } from './canonical';
 import { newerFx } from './fx';
 import { LEDGER_VERSION, migrateLedger } from './migrate';
 import { hmacSha256 } from './pbkdf2';
@@ -274,18 +275,6 @@ export type MergeStats = {
   /** Same id, different content: this device's version stays. */
   conflicts: number;
 };
-
-/** Key-order-independent JSON, for "exactly the same" (absent and undefined fields agree). */
-function canonical(x: unknown): string {
-  if (Array.isArray(x)) return `[${x.map(canonical).join(',')}]`;
-  if (isRec(x))
-    return `{${Object.keys(x)
-      .filter((k) => x[k] !== undefined)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${canonical(x[k])}`)
-      .join(',')}}`;
-  return JSON.stringify(x);
-}
 
 const planKey = (e: Entry) => (e.plan ? `${e.plan.planId}|${e.plan.month}` : null);
 
