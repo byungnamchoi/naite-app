@@ -31,6 +31,17 @@ import { ko } from '@/strings/ko';
 export const STORE_NAME = 'naite-ledger';
 const NAMES = ko.builtinCategory;
 
+const replacedListeners = new Set<() => void>();
+/**
+ * Called after the whole ledger is replaced at once (모든 데이터 삭제, 샘플 데이터, 불러오기 and its
+ * undo), after the new data is in place. Sync listens. Returns the unsubscribe.
+ */
+export function onLedgerReplaced(listener: () => void): () => void {
+  replacedListeners.add(listener);
+  return () => replacedListeners.delete(listener);
+}
+const replaced = () => replacedListeners.forEach((l) => l());
+
 type Actions = {
   /** Idempotent for plan entries: a second record of the same plan-month is ignored. */
   addEntry: (entry: Entry) => void;
@@ -141,13 +152,15 @@ export const useLedger = create<LedgerState>()(
       updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       updateProjection: (patch) => set((s) => ({ settings: { ...s.settings, projection: { ...s.settings.projection, ...patch } } })),
 
-      loadSample: (today) =>
+      loadSample: (today) => {
         set((s) => {
           const sample = sampleData(today, NAMES);
           // Keep the user's choices about the device when swapping data: the lock, and whether rates are fetched.
           const { appLock, autoFx, autoFxSince } = s.settings;
           return { ...sample, fx: s.fx, settings: { ...sample.settings, appLock, autoFx, autoFxSince } };
-        }),
+        });
+        replaced();
+      },
       clearAll: () => {
         set((s) => {
           const empty = tax.emptyLedgerData(NAMES);
@@ -156,8 +169,12 @@ export const useLedger = create<LedgerState>()(
         });
         // Everything means the old-format backup and any set-aside copy too.
         void removeLedgerCopies(STORE_NAME);
+        replaced();
       },
-      replaceAll: (data) => set({ ...data, droppedOnLoad: 0 }),
+      replaceAll: (data) => {
+        set({ ...data, droppedOnLoad: 0 });
+        replaced();
+      },
 
       addCategory: (kind, name) => {
         const id = newId() as CategoryId;
