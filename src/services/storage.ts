@@ -4,6 +4,9 @@
 // Native: AES-256-GCM (expo-crypto, native) over the JSON blob in
 // AsyncStorage; the key lives in the Keychain/Keystore via expo-secure-store.
 // Web (a dev/verification surface only): plain localStorage.
+//
+// Writes to one key go one at a time, newest last (src/lib/write-lane.ts): two encrypted writes
+// racing could otherwise land the older blob last.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AESEncryptionKey, AESKeySize, AESSealedData, aesDecryptAsync, aesEncryptAsync } from 'expo-crypto';
@@ -12,6 +15,8 @@ import { Platform } from 'react-native';
 import type { StateStorage } from 'zustand/middleware';
 
 import { asciiToBytes, bytesToAscii, escapeNonAscii } from '@/lib/ascii-json';
+import type { LaneWrite } from '@/lib/write-lane';
+import { writeLanes } from '@/lib/write-lane';
 
 const KEY_NAME = 'naite.ledger.key.v1';
 const PREFIX = 'enc1:';
@@ -56,27 +61,48 @@ async function readJson(name: string, decode: (raw: string) => Promise<string>):
   }
 }
 
+const writeEncrypted: LaneWrite = async (name, value) => {
+  if (value === null) return AsyncStorage.removeItem(name);
+  const key = await getKey(true);
+  const sealed = await aesEncryptAsync(asciiToBytes(escapeNonAscii(value)), key);
+  await AsyncStorage.setItem(name, PREFIX + (await sealed.combined('base64')));
+};
+
+const writePlain: LaneWrite = (name, value) => (value === null ? AsyncStorage.removeItem(name) : AsyncStorage.setItem(name, value));
+
+const lanes = writeLanes(Platform.OS === 'web' ? writePlain : writeEncrypted);
+
+/** A read waits for the writes already asked for, so it sees the newest value. */
+const settled = (name: string) => lanes.flush(name).catch(() => undefined);
+
 const encryptedStorage: StateStorage = {
-  getItem: (name) =>
-    readJson(name, async (raw) => {
+  getItem: async (name) => {
+    await settled(name);
+    return readJson(name, async (raw) => {
       if (!raw.startsWith(PREFIX)) throw new Error('not encrypted');
       const key = await getKey(false);
       const plain = await aesDecryptAsync(AESSealedData.fromCombined(raw.slice(PREFIX.length)), key);
       return bytesToAscii(plain);
-    }),
-  setItem: async (name, value) => {
-    const key = await getKey(true);
-    const sealed = await aesEncryptAsync(asciiToBytes(escapeNonAscii(value)), key);
-    await AsyncStorage.setItem(name, PREFIX + (await sealed.combined('base64')));
+    });
   },
-  removeItem: (name) => AsyncStorage.removeItem(name),
+  setItem: lanes.set,
+  removeItem: lanes.remove,
 };
 
 const plainStorage: StateStorage = {
-  getItem: (name) => readJson(name, async (raw) => raw),
-  setItem: (name, value) => AsyncStorage.setItem(name, value),
-  removeItem: (name) => AsyncStorage.removeItem(name),
+  getItem: async (name) => {
+    await settled(name);
+    return readJson(name, async (raw) => raw);
+  },
+  setItem: lanes.set,
+  removeItem: lanes.remove,
 };
+
+/**
+ * Resolves once everything written to `name` through ledgerStorage is on disk; rejects when the
+ * last write failed. Sync waits on it before recording that the device holds a generation.
+ */
+export const flushLedgerWrites = (name: string): Promise<void> => lanes.flush(name);
 
 /**
  * Before a schema migration rewrites the blob, keep the old one byte for byte under
