@@ -1,4 +1,5 @@
-import { CircleAlert, ShieldCheck, UserRound } from 'lucide-react-native';
+import { CircleAlert, MonitorSmartphone, ShieldCheck, UserRound } from 'lucide-react-native';
+import { Platform } from 'react-native';
 
 import type { SyncController } from '@/store/sync-controller';
 import { useSyncState } from '@/store/sync';
@@ -21,6 +22,8 @@ export function SyncSheet({ sync, close }: { sync: SyncController; close: () => 
   return (
     <Sheet title={t.title} onClose={close}>
       <Alert icon={ShieldCheck} description={t.intro} />
+      {/* SecureStore has no web build: the session and the data key sit in localStorage there. */}
+      {Platform.OS === 'web' ? <Alert icon={MonitorSmartphone} description={t.webStorage} /> : null}
       {state.phase === 'starting' ? (
         <Text tone="muted-foreground" role="status">
           {t.starting}

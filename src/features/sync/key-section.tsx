@@ -61,7 +61,7 @@ function CreateKey({ sync }: { sync: SyncController }) {
   return (
     <Section title={t.createTitle} description={t.createHint} level={2}>
       {/* Said before anything is typed: there is no way back from a forgotten passphrase. */}
-      <Alert icon={KeyRound} title={t.forgotTitle} description={t.warning} />
+      <Alert icon={KeyRound} title={t.warningTitle} description={t.warning} />
       <NewPassphraseFields form={form} disabled={busy} />
       <Button label={t.createSubmit} icon={KeyRound} onPress={() => void submit()} disabled={busy} />
       <Deriving active={busy} />
